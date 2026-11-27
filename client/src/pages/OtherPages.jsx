@@ -10,7 +10,6 @@ import {
   Tooltip,
 } from "recharts";
 import { fakeHistorico, fakeDevices, postComando } from "../api";
-
 function RiscoPage() {
   const fatores = [
     {
@@ -56,13 +55,11 @@ function RiscoPage() {
       status: "normal",
     },
   ];
-
   const pieData = [
     { name: "Vascular", value: 41, color: "var(--accent-orange)" },
     { name: "Cerebral", value: 38, color: "var(--accent-purple)" },
     { name: "Cardíaco", value: 35, color: "var(--accent-blue)" },
   ];
-
   const recomendacoes = [
     {
       prioridade: "URGENTE",
@@ -90,7 +87,6 @@ function RiscoPage() {
       cor: "var(--accent-green)",
     },
   ];
-
   return (
     <div>
       <div className="row g-3 mb-4">
@@ -150,7 +146,6 @@ function RiscoPage() {
             </div>
           </div>
         </div>
-
         {/* Distribuição */}
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
@@ -183,7 +178,6 @@ function RiscoPage() {
             </div>
           </div>
         </div>
-
         {/* Fatores */}
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
@@ -221,7 +215,6 @@ function RiscoPage() {
           </div>
         </div>
       </div>
-
       {/* Recomendações */}
       <div className="section-header">Recomendações do Sistema de IA</div>
       <div className="row g-3">
@@ -255,7 +248,6 @@ function RiscoPage() {
           </div>
         ))}
       </div>
-
       <div
         className="card-dark mt-4"
         style={{ background: "#001a0a", border: "1px solid #00e67622" }}
@@ -278,7 +270,6 @@ function RiscoPage() {
     </div>
   );
 }
-
 // ===== HISTÓRICO =====
 function HistoricoPage() {
   const statusMap = {
@@ -286,7 +277,6 @@ function HistoricoPage() {
     warning: { label: "Atenção", cls: "tag-orange" },
     danger: { label: "Crítico", cls: "tag-red" },
   };
-
   return (
     <div>
       <div className="card-dark mb-4">
@@ -421,7 +411,6 @@ function HistoricoPage() {
     </div>
   );
 }
-
 // ===== DISPOSITIVOS =====
 function DispositivosPage() {
   const resumo = [
@@ -455,12 +444,10 @@ function DispositivosPage() {
       note: "Conexão estável na simulação",
     },
   ];
-
   const handleComando = async (id, cmd) => {
     await postComando(id, cmd);
     alert(`Comando "${cmd}" enviado para ${id}`);
   };
-
   return (
     <div>
       <div
@@ -486,7 +473,6 @@ function DispositivosPage() {
           </div>
         </div>
       </div>
-
       <div className="row g-3 mb-4">
         {resumo.map((item) => (
           <div className="col-12 col-md-4" key={item.label}>
@@ -512,31 +498,14 @@ function DispositivosPage() {
                       color: "var(--text-secondary)",
                     }}
                   >
-                    {item.note}
+                                      {item.note}
                   </div>
-                </div>
-                <div
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: 12,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: `linear-gradient(135deg, ${item.color}33, ${item.color}14)`,
-                    color: item.color,
-                    fontSize: 20,
-                    flex: "0 0 auto",
-                  }}
-                >
-                  <i className={`bi ${item.icon}`}></i>
                 </div>
               </div>
             </div>
           </div>
         ))}
       </div>
-
       <div className="row g-4">
         {fakeDevices.map((d) => (
           <div className="col-12 col-md-6" key={d.id}>
@@ -558,7 +527,6 @@ function DispositivosPage() {
                   <span className="device-dot on me-1"></span>ATIVO
                 </span>
               </div>
-
               <div className="row g-3 mb-3">
                 <div className="col-12 col-xl-4">
                   <div
@@ -648,71 +616,6 @@ function DispositivosPage() {
                   </div>
                 </div>
               </div>
-
-              <div className="row g-2 mb-3">
-                <div className="col-6">
-                  <div
-                    style={{
-                      background: "var(--bg-panel)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                    }}
-                  >
-                    <div className="metric-label">Bateria</div>
-                    <div
-                      style={{
-                        fontSize: 22,
-                        fontFamily: "var(--font-mono)",
-                        color:
-                          d.bateria > 30
-                            ? "var(--accent-green)"
-                            : "var(--accent-red)",
-                      }}
-                    >
-                      {d.bateria}%
-                    </div>
-                    <div className="risk-bar mt-1">
-                      <div
-                        className="risk-fill"
-                        style={{
-                          width: `${d.bateria}%`,
-                          background: "var(--accent-green)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div
-                    style={{
-                      background: "var(--bg-panel)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                    }}
-                  >
-                    <div className="metric-label">Sinal</div>
-                    <div
-                      style={{
-                        fontSize: 22,
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--accent-blue)",
-                      }}
-                    >
-                      {d.sinal}%
-                    </div>
-                    <div className="risk-bar mt-1">
-                      <div
-                        className="risk-fill"
-                        style={{
-                          width: `${d.sinal}%`,
-                          background: "var(--accent-blue)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               <div className="mb-3">
                 <div className="metric-label mb-2">Sensores Ativos</div>
                 <div className="d-flex flex-wrap gap-2">
@@ -723,7 +626,6 @@ function DispositivosPage() {
                   ))}
                 </div>
               </div>
-
               <div className="d-flex gap-2 flex-wrap">
                 <button
                   className="btn-neuro"
@@ -857,6 +759,7 @@ function ClientesPage({
     e.preventDefault();
     const result = onAddPatient({ nome: novoNome, idade: novaIdade });
     setFeedback(result.message);
+
     if (result.ok) {
       setNovoNome("");
       setNovaIdade("");
@@ -963,7 +866,7 @@ function ChatAccessPage({
   unreadCount = 0,
 }) {
   const isPatient = authRole === "patient";
-  const isAdmin = authRole === "admin";
+  const isAdmin = authRole === "doctor" || authRole === "admin";
   const unreadLabel = isAdmin ? "paciente" : "médico";
 
   return (
@@ -1033,7 +936,6 @@ function ChatAccessPage({
                 <span className="tag tag-blue">Enviar mensagens</span>
                 <span className="tag tag-green">Acompanhar retorno</span>
               </div>
-
               <button
                 type="button"
                 className="btn-neuro mt-auto"
@@ -1066,7 +968,6 @@ function ChatAccessPage({
                 <span className="tag tag-purple">Responder pacientes</span>
                 <span className="tag tag-orange">Painel clínico</span>
               </div>
-
               <button
                 type="button"
                 className="btn-neuro mt-auto"
@@ -1097,7 +998,7 @@ function ChatAccessPage({
     </div>
   );
 }
-
+// ===== CHAT DO PACIENTE =====
 function PacienteChatPage({
   patient,
   setPage,
@@ -1108,6 +1009,7 @@ function PacienteChatPage({
   directMode = false,
 }) {
   const [mensagem, setMensagem] = useState("");
+
   const mensagensVisiveis =
     chat.length > 0
       ? chat
@@ -1121,11 +1023,13 @@ function PacienteChatPage({
 
   const enviarMensagem = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo) return;
 
     if (typeof onSendMessage === "function") {
       onSendMessage(conteudo);
     }
+
     setMensagem("");
   };
 
@@ -1140,10 +1044,12 @@ function PacienteChatPage({
               médico.
             </div>
           </div>
+
           <div className="d-flex gap-2 flex-wrap">
             <span className="tag tag-blue">
               Paciente: {patient?.nome || "Não identificado"}
             </span>
+
             {!directMode && (
               <button
                 type="button"
@@ -1153,6 +1059,7 @@ function PacienteChatPage({
                 Voltar ao Portal
               </button>
             )}
+
             <button type="button" className="btn-neuro" onClick={onLogout}>
               Logout
             </button>
@@ -1166,9 +1073,11 @@ function PacienteChatPage({
         <div className="support-chat-window">
           {mensagensVisiveis.map((item) => {
             const isOwnMessage = item.sender === "patient";
+
             const senderTitle = isOwnMessage
               ? currentUserName || "Você"
               : item.senderName || "Médico/Admin";
+
             return (
               <div
                 key={item.id}
@@ -1199,6 +1108,7 @@ function PacienteChatPage({
             value={mensagem}
             onChange={(e) => setMensagem(e.target.value)}
           />
+
           <button type="submit" className="btn-neuro">
             Enviar
           </button>
@@ -1208,6 +1118,7 @@ function PacienteChatPage({
   );
 }
 
+// ===== CHAT DO MÉDICO/ADMIN =====
 function AdminChatPage({
   patient,
   patients = [],
@@ -1224,6 +1135,7 @@ function AdminChatPage({
   directMode = false,
 }) {
   const [mensagem, setMensagem] = useState("");
+
   const mensagensVisiveis =
     chat.length > 0
       ? chat
@@ -1237,22 +1149,28 @@ function AdminChatPage({
 
   const enviarResposta = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo || !patient) return;
 
     if (typeof onSendMessage === "function") {
       onSendMessage(conteudo);
     }
+
     setMensagem("");
   };
 
   const getPreview = (patientId) => {
     const thread = threads[patientId] || [];
     const last = thread[thread.length - 1];
+
     if (!last) return "Sem mensagens ainda";
+
     const sender =
       last.senderName || (last.sender === "admin" ? "Médico" : "Paciente");
+
     const text = String(last.text || "");
     const clipped = text.length > 40 ? `${text.slice(0, 40)}...` : text;
+
     return `${sender}: ${clipped}`;
   };
 
@@ -1266,10 +1184,12 @@ function AdminChatPage({
               Conversas dos pacientes em um único painel.
             </div>
           </div>
+
           <div className="d-flex gap-2 flex-wrap">
             <span className="tag tag-purple">
               Paciente ativo: {patient?.nome || "Selecione um paciente"}
             </span>
+
             {!directMode && (
               <button
                 type="button"
@@ -1279,6 +1199,7 @@ function AdminChatPage({
                 Voltar ao Portal
               </button>
             )}
+
             <button type="button" className="btn-neuro" onClick={onLogout}>
               Logout
             </button>
@@ -1290,6 +1211,7 @@ function AdminChatPage({
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
             <div className="section-header">Pacientes</div>
+
             <div className="contact-list">
               {patients.length === 0 && (
                 <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
@@ -1299,6 +1221,7 @@ function AdminChatPage({
 
               {patients.map((entry) => {
                 const unread = unreadByPatient[entry.id]?.admin || 0;
+
                 return (
                   <div key={entry.id} className="contact-item-row">
                     <button
@@ -1314,6 +1237,7 @@ function AdminChatPage({
                             {getPreview(entry.id)}
                           </div>
                         </div>
+
                         {unread > 0 && (
                           <span className="contact-unread-badge">
                             {unread > 99 ? "99+" : unread}
@@ -1351,9 +1275,11 @@ function AdminChatPage({
                 <div className="support-chat-window">
                   {mensagensVisiveis.map((item) => {
                     const isOwnMessage = item.sender === "admin";
+
                     const senderTitle = isOwnMessage
                       ? currentUserName || "Você"
                       : item.senderName || patient?.nome || "Paciente";
+
                     return (
                       <div
                         key={item.id}
@@ -1365,6 +1291,7 @@ function AdminChatPage({
                           <div className="support-chat-sender">
                             {senderTitle}
                           </div>
+
                           {item.text}
                         </div>
                       </div>
@@ -1386,6 +1313,7 @@ function AdminChatPage({
                     value={mensagem}
                     onChange={(e) => setMensagem(e.target.value)}
                   />
+
                   <button type="submit" className="btn-neuro">
                     Responder
                   </button>
@@ -1399,6 +1327,7 @@ function AdminChatPage({
   );
 }
 
+// ===== RESPOSTAS DA IA =====
 function getAssistantReply(message) {
   const texto = message.toLowerCase();
 
@@ -1433,6 +1362,7 @@ function getAssistantReply(message) {
 // ===== IA DE SUPORTE =====
 function IAsuportePage() {
   const [mensagem, setMensagem] = useState("");
+
   const [chat, setChat] = useState([
     {
       id: 1,
@@ -1458,14 +1388,21 @@ function IAsuportePage() {
 
   const enviarMensagem = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo) return;
 
     const idBase = Date.now();
+
     setChat((prev) => [
       ...prev,
       { id: `${idBase}-u`, sender: "user", text: conteudo },
-      { id: `${idBase}-ia`, sender: "ia", text: getAssistantReply(conteudo) },
+      {
+        id: `${idBase}-ia`,
+        sender: "ia",
+        text: getAssistantReply(conteudo),
+      },
     ]);
+
     setMensagem("");
   };
 
@@ -1475,11 +1412,13 @@ function IAsuportePage() {
         <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
           <div>
             <div className="section-header mb-2">IA de suporte</div>
+
             <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
               Conversa de apoio emocional inicial e orientação para próximos
               passos.
             </div>
           </div>
+
           <div className="tag tag-orange" style={{ alignSelf: "flex-start" }}>
             Não substitui atendimento profissional
           </div>
@@ -1490,6 +1429,7 @@ function IAsuportePage() {
         <div className="col-12 col-lg-8">
           <div className="card-dark h-100">
             <div className="section-header">Conversa com IA</div>
+
             <div className="support-chat-window">
               {chat.map((item) => (
                 <div
@@ -1530,6 +1470,7 @@ function IAsuportePage() {
                 value={mensagem}
                 onChange={(e) => setMensagem(e.target.value)}
               />
+
               <button type="submit" className="btn-neuro">
                 Enviar
               </button>
@@ -1540,6 +1481,7 @@ function IAsuportePage() {
         <div className="col-12 col-lg-4">
           <div className="card-dark">
             <div className="section-header">Limites e segurança</div>
+
             <div
               style={{
                 fontSize: 13,
@@ -1558,6 +1500,7 @@ function IAsuportePage() {
   );
 }
 
+// ===== EXPORTAÇÕES =====
 export {
   ClientesPage,
   RiscoPage,
