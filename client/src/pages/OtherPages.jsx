@@ -750,13 +750,33 @@ function ClientesPage({
   selectedPatientId,
   onSelectPatient,
   onAddPatient,
+  title = "Meus Pacientes",
+  description = "Selecione um paciente para visualizar os dados autorizados.",
+  listTitle = "Pacientes autorizados",
+  isLoading = false,
+  emptyMessage = "Nenhum paciente autorizado no momento.",
+  enableRegister = false,
+  registerTitle = "Cadastrar novo cliente",
+  searchPlaceholder = "Pesquisar paciente por nome",
 }) {
   const [novoNome, setNovoNome] = useState("");
   const [novaIdade, setNovaIdade] = useState("");
+  const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  const filteredPatients = patients.filter((entry) =>
+    String(entry?.nome || "")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  );
 
   const handleCadastro = (e) => {
     e.preventDefault();
+
+    if (typeof onAddPatient !== "function") {
+      return;
+    }
+
     const result = onAddPatient({ nome: novoNome, idade: novaIdade });
     setFeedback(result.message);
 
@@ -771,10 +791,9 @@ function ClientesPage({
       <div className="card-dark mb-4">
         <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
           <div>
-            <div className="section-header mb-2">Pacientes do médico</div>
+            <div className="section-header mb-2">{title}</div>
             <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-              Selecione um cliente para abrir o monitoramento ou cadastre um
-              novo paciente.
+              {description}
             </div>
           </div>
           <div className="tag tag-blue">Total: {patients.length}</div>
@@ -784,9 +803,32 @@ function ClientesPage({
       <div className="row g-4">
         <div className="col-12 col-lg-7">
           <div className="card-dark h-100">
-            <div className="section-header">Meus clientes</div>
+            <div className="section-header">{listTitle}</div>
+
+            <input
+              type="search"
+              className="support-input mb-3"
+              placeholder={searchPlaceholder}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Pesquisar paciente por nome"
+            />
+
             <div className="contact-list">
-              {patients.map((entry) => (
+              {isLoading && (
+                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                  Carregando pacientes autorizados...
+                </div>
+              )}
+
+              {!isLoading && filteredPatients.length === 0 && (
+                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                  {emptyMessage}
+                </div>
+              )}
+
+              {!isLoading &&
+                filteredPatients.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
@@ -802,7 +844,9 @@ function ClientesPage({
                     className="contact-item-status"
                     style={{ color: "var(--accent-cyan)" }}
                   >
-                    Clique para abrir monitoramento
+                    {selectedPatientId === entry.id
+                      ? "Paciente selecionado"
+                      : "Clique para abrir monitoramento"}
                   </div>
                 </button>
               ))}
@@ -810,9 +854,10 @@ function ClientesPage({
           </div>
         </div>
 
-        <div className="col-12 col-lg-5">
+        {enableRegister && (
+          <div className="col-12 col-lg-5">
           <div className="card-dark h-100">
-            <div className="section-header">Cadastrar novo cliente</div>
+            <div className="section-header">{registerTitle}</div>
             <form
               className="d-flex flex-column gap-2"
               onSubmit={handleCadastro}
@@ -851,7 +896,8 @@ function ClientesPage({
               </div>
             )}
           </div>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1500,6 +1546,229 @@ function IAsuportePage() {
   );
 }
 
+// ===== PAINEL AUTORIZADO (CUIDADOR/FAMILIAR) =====
+function AuthorizedPatientOverviewPage({
+  patient,
+  permissions = {},
+  authRole,
+  onNavigate,
+}) {
+  const isFamily = authRole === "family";
+
+  const modules = [
+    {
+      id: "cardio",
+      label: "Monitoramento cardíaco",
+      permissionKey: "cardioMonitoring",
+      availableFor: ["caregiver"],
+    },
+    {
+      id: "neural",
+      label: "Monitoramento neural",
+      permissionKey: "neuralMonitoring",
+      availableFor: ["caregiver"],
+    },
+    {
+      id: "risco",
+      label: "Risco vascular",
+      permissionKey: "vascularRisk",
+      availableFor: ["doctor", "admin"],
+    },
+    {
+      id: "historico",
+      label: "Histórico",
+      permissionKey: "history",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "dispositivos",
+      label: "Dispositivos",
+      permissionKey: "devices",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "paciente",
+      label: "Informações clínicas",
+      permissionKey: "clinicalInfo",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "diario",
+      label: "Diário digital",
+      permissionKey: "digitalDiary",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+  ];
+
+  const visibleModules = modules.filter((module) =>
+    module.availableFor.includes(authRole)
+  );
+
+  return (
+    <div>
+      <div className="card-dark mb-4">
+        <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+          <div>
+            <div className="section-header mb-2">
+              {isFamily
+                ? "Painel do familiar"
+                : "Painel do cuidador"}
+            </div>
+
+            <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              Visualize apenas os módulos autorizados para o paciente
+              selecionado.
+            </div>
+          </div>
+
+          <div className="tag tag-blue" style={{ alignSelf: "flex-start" }}>
+            Paciente: {patient?.nome || "Não identificado"}
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-3 mb-4">
+        <div className="col-12 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Nome</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.nome || "Não informado"}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-6 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Idade</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.idade || "-"}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-6 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Sexo</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.sexo || "Não informado"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-3">
+        {visibleModules.map((module) => {
+          const isAuthorized = permissions[module.permissionKey] === true;
+
+          return (
+            <div className="col-12 col-md-6 col-xl-4" key={module.id}>
+              <div
+                className="card-dark h-100 d-flex flex-column"
+                style={{
+                  borderLeft: isAuthorized
+                    ? "3px solid var(--accent-cyan)"
+                    : "3px solid var(--border)",
+                }}
+              >
+                <div className="section-header">{module.label}</div>
+
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: isAuthorized
+                      ? "var(--text-primary)"
+                      : "var(--text-muted)",
+                  }}
+                >
+                  {isAuthorized
+                    ? "Acesso autorizado para este paciente."
+                    : "Sem autorização para este paciente."}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-neuro mt-3"
+                  onClick={() => onNavigate?.(module.id)}
+                  disabled={!isAuthorized}
+                >
+                  Abrir módulo
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ===== DIÁRIO DIGITAL =====
+function DigitalDiaryPage({ patient }) {
+  const entries = Array.isArray(patient?.digitalDiaryEntries)
+    ? patient.digitalDiaryEntries
+    : [];
+
+  return (
+    <div>
+      <div className="card-dark mb-4">
+        <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+          <div>
+            <div className="section-header mb-2">Diário Digital</div>
+
+            <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              Registros autorizados do paciente selecionado.
+            </div>
+          </div>
+
+          <div className="tag tag-blue" style={{ alignSelf: "flex-start" }}>
+            Paciente: {patient?.nome || "Não identificado"}
+          </div>
+        </div>
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="card-dark" role="status">
+          <div className="section-header mb-2">Sem registros</div>
+
+          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+            Nenhum registro de diário foi disponibilizado para esta conta até o
+            momento.
+          </div>
+        </div>
+      ) : (
+        <div className="row g-3">
+          {entries.map((entry) => (
+            <div className="col-12" key={entry.id || entry.date}>
+              <div className="card-dark">
+                <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                  <div className="section-header mb-0">
+                    {entry.title || "Registro"}
+                  </div>
+
+                  <span className="tag tag-blue">
+                    {entry.date || "Data não informada"}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 10,
+                    fontSize: 14,
+                    color: "var(--text-secondary)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {entry.content || "Sem conteúdo informado."}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ===== EXPORTAÇÕES =====
 export {
   ClientesPage,
@@ -1511,4 +1780,6 @@ export {
   PacienteChatPage,
   AdminChatPage,
   IAsuportePage,
+  AuthorizedPatientOverviewPage,
+  DigitalDiaryPage,
 };

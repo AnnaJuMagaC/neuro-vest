@@ -6,31 +6,49 @@ const Sidebar = ({
   isOpen,
   onClose,
   authRole,
-  hasSelectedPatient,
 }) => {
   const isClinical =
     authRole === "doctor" || authRole === "admin";
+
+  const isViewerRole = [
+    "doctor",
+    "caregiver",
+    "family",
+    "admin",
+  ].includes(authRole);
+
+  const isFamilyRole = authRole === "family";
 
   const monitoringItems = [
     {
       id: "dashboard",
       icon: "bi-grid-1x2-fill",
       label: "Dashboard",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
     {
       id: "cardio",
       icon: "bi-heart-pulse-fill",
       label: "Monit. Cardíaco",
+      roles: ["patient", "doctor", "caregiver", "admin"],
     },
     {
       id: "neural",
       icon: "bi-activity",
       label: "Monit. Neural",
+      roles: ["patient", "doctor", "caregiver", "admin"],
     },
     {
       id: "risco",
       icon: "bi-shield-exclamation",
       label: "Risco Vascular",
+      roles: ["patient", "doctor", "admin"],
     },
   ];
 
@@ -39,21 +57,61 @@ const Sidebar = ({
       id: "historico",
       icon: "bi-clock-history",
       label: "Histórico",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
     {
       id: "dispositivos",
       icon: "bi-cpu",
       label: "Dispositivos",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
     {
       id: "paciente",
       icon: "bi-person-lines-fill",
       label: "Paciente",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "diario",
+      icon: "bi-journal-text",
+      label: "Diário Digital",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
     {
       id: "configuracoes",
       icon: "bi-gear-fill",
       label: "Configurações",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
   ];
 
@@ -62,6 +120,13 @@ const Sidebar = ({
       id: "suporte",
       icon: "bi-chat-dots-fill",
       label: "IA de Suporte",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
     {
       id: isClinical ? "chatAdmin" : "chatPaciente",
@@ -69,12 +134,24 @@ const Sidebar = ({
       label: isClinical
         ? "Chat com pacientes"
         : "Chat com equipe",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
     },
   ];
 
   const handleNavigation = (page) => {
     setPage(page);
     if (onClose) onClose();
+  };
+
+  const roleAllowsItem = (item) => {
+    if (!item.roles) return true;
+    return item.roles.includes(authRole);
   };
 
   const renderItems = (items) =>
@@ -128,17 +205,19 @@ const Sidebar = ({
         {/* NAVEGAÇÃO */}
 
         <nav className="sidebar-navigation">
-          {isClinical && (
+          {isViewerRole && (
             <>
               <div className="nav-section-label">
-                Médico
+                {isFamilyRole ? "Familiar" : "Acompanhamento"}
               </div>
 
               {renderItems([
                 {
                   id: "clientes",
                   icon: "bi-people-fill",
-                  label: "Meus Clientes",
+                  label: isFamilyRole
+                    ? "Pacientes autorizados"
+                    : "Meus Pacientes",
                 },
               ])}
             </>
@@ -148,20 +227,24 @@ const Sidebar = ({
             Monitoramento
           </div>
 
-          {renderItems(monitoringItems)}
+          {renderItems(
+            monitoringItems.filter(roleAllowsItem)
+          )}
 
           <div className="nav-section-label">
             Sistema
           </div>
 
-          {renderItems(systemItems)}
+          {renderItems(systemItems.filter(roleAllowsItem))}
 
           <div className="nav-section-label">
             Comunicação e suporte
           </div>
 
           <div className="support-nav-item">
-            {renderItems(communicationItems)}
+            {renderItems(
+              communicationItems.filter(roleAllowsItem)
+            )}
           </div>
         </nav>
 

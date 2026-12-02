@@ -17,20 +17,47 @@ import {
   PacienteChatPage,
   AdminChatPage,
   IAsuportePage,
+  AuthorizedPatientOverviewPage,
+  DigitalDiaryPage,
 } from "./pages/OtherPages";
 
-import { getPatient } from "./api";
 import { supabase } from "./lib/supabase";
+import {
+  canAccessPageByPermissions,
+  normalizePermissions,
+} from "./lib/accessControl";
 
 // ============================================================
 // CONFIGURAÇÕES
 // ============================================================
 
 const THEME_STORAGE_KEY = "neurovest-theme-mode";
-const PATIENTS_STORAGE_KEY = "neurovest-patients";
 const HUMAN_CHAT_STORAGE_KEY = "neurovest-human-chat-threads";
 const HUMAN_CHAT_UNREAD_STORAGE_KEY = "neurovest-human-chat-unread";
 const PUBLIC_APP_URL = "https://neuro-vest-jlys.vercel.app";
+
+const VIEWER_ROLES = [
+  "doctor",
+  "caregiver",
+  "family",
+  "admin",
+];
+
+const CLINICAL_ROLES = ["doctor", "admin"];
+
+const PAGES_WITH_PATIENT_PERMISSION = [
+  "dashboard",
+  "cardio",
+  "neural",
+  "risco",
+  "historico",
+  "dispositivos",
+  "paciente",
+  "diario",
+  "contatos",
+  "chatPaciente",
+  "chatAdmin",
+];
 
 // ============================================================
 // FUNÇÕES AUXILIARES
@@ -142,7 +169,10 @@ async function getAuthenticatedProfile(authUser) {
       authUser.email?.split("@")[0] ||
       "Usuário",
     email: data.email || authUser.email,
-    role: data.role || "patient",
+    role:
+      data.role ||
+      authUser.user_metadata?.role ||
+      "patient",
   };
 }
 
@@ -779,6 +809,7 @@ const ALLOWED_PAGES_BY_ROLE = {
     "historico",
     "dispositivos",
     "paciente",
+    "diario",
     "contatos",
     "chatPaciente",
     "suporte",
@@ -794,8 +825,37 @@ const ALLOWED_PAGES_BY_ROLE = {
     "historico",
     "dispositivos",
     "paciente",
+    "diario",
     "contatos",
     "chatAdmin",
+    "suporte",
+  ],
+
+  caregiver: [
+    "clientes",
+    "dashboard",
+    "configuracoes",
+    "cardio",
+    "neural",
+    "historico",
+    "dispositivos",
+    "paciente",
+    "diario",
+    "contatos",
+    "chatPaciente",
+    "suporte",
+  ],
+
+  family: [
+    "clientes",
+    "dashboard",
+    "configuracoes",
+    "historico",
+    "dispositivos",
+    "paciente",
+    "diario",
+    "contatos",
+    "chatPaciente",
     "suporte",
   ],
 
@@ -809,6 +869,7 @@ const ALLOWED_PAGES_BY_ROLE = {
     "historico",
     "dispositivos",
     "paciente",
+    "diario",
     "contatos",
     "chatAdmin",
     "suporte",
@@ -816,7 +877,10 @@ const ALLOWED_PAGES_BY_ROLE = {
 };
 
 const isClinicalRole = (role) =>
-  role === "doctor" || role === "admin";
+  CLINICAL_ROLES.includes(role);
+
+const isViewerRole = (role) =>
+  VIEWER_ROLES.includes(role);
 
 function isPageAllowed(role, targetPage) {
   if (!role) return false;
@@ -827,7 +891,11 @@ function isPageAllowed(role, targetPage) {
 }
 
 function getFallbackPageForRole(role) {
-  return isClinicalRole(role) ? "clientes" : "dashboard";
+  return isViewerRole(role) ? "clientes" : "dashboard";
+}
+
+function requiresPatientPermission(pageName) {
+  return PAGES_WITH_PATIENT_PERMISSION.includes(pageName);
 }
 
 // ============================================================
@@ -843,10 +911,6 @@ function readLocalStorage(key, fallback) {
   } catch {
     return fallback;
   }
-}
-
-function getInitialPatients() {
-  return readLocalStorage(PATIENTS_STORAGE_KEY, []);
 }
 
 function getInitialHumanChatThreads() {
@@ -895,7 +959,7 @@ function getInitialThemeMode() {
 const PAGE_TITLES = {
   clientes: {
     title: "Meus Pacientes",
-    subtitle: "Lista de pacientes e cadastro",
+    subtitle: "Lista de pacientes autorizados",
   },
 
   dashboard: {
@@ -933,6 +997,11 @@ const PAGE_TITLES = {
     subtitle: "Ficha clínica e condições",
   },
 
+  diario: {
+    title: "Diário Digital",
+    subtitle: "Registros disponibilizados para acompanhamento",
+  },
+
   contatos: {
     title: "Chat Humano",
     subtitle: "Comunicação entre paciente e equipe",
@@ -968,9 +1037,9 @@ export default function App() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const [patients, setPatients] = useState(
-    getInitialPatients
-  );
+  const [patients, setPatients] = useState([]);
+
+  const [patientsLoading, setPatientsLoading] = useState(false);
 
   const [selectedPatientId, setSelectedPatientId] =
     useState(null);
@@ -1005,6 +1074,8 @@ export default function App() {
 
   const hasSelectedPatient = Boolean(selectedPatientId);
 
+  const isViewer = isViewerRole(authRole);
+
   // Pacientes visualizam os próprios dados do Supabase.
   // Médicos e administradores visualizam o paciente selecionado.
   const patient =
@@ -1013,23 +1084,109 @@ export default function App() {
       : patients.find(
           (entry) => entry.id === selectedPatientId
         ) ||
-        (isClinicalRole(authRole) ? patients[0] : null);
+        (isViewer ? patients[0] : null);
 
-  // ==========================================================
-  // PACIENTE
-  // ==========================================================
+  const selectedPatientPermissions = normalizePermissions(
+    patient?.permissions
+  );
 
-  const buildPatient = ({ name, idade }) => ({
-    id: `P-${Date.now().toString().slice(-7)}`,
-    nome: name,
-    idade: Number(idade) || 40,
-    sexo: "Não informado",
-    peso: 70,
-    altura: 170,
-    condicoes: [],
-    medico: currentUser?.name || "Equipe Clínica",
-    ultimaSessao: new Date().toISOString(),
-  });
+  const selectedPatientPermissionCount =
+    Object.values(selectedPatientPermissions).filter(
+      (value) => value === true
+    ).length;
+
+  const hasPagePermission =
+    authRole === "patient"
+      ? true
+      : canAccessPageByPermissions(
+          page,
+          selectedPatientPermissions
+        );
+
+  
+const loadAuthorizedPatients = async (userId, role, signal) => {
+  if (!userId || !isViewerRole(role)) {
+    return [];
+  }
+
+  setPatientsLoading(true);
+
+  try {
+    let accessQuery = supabase
+      .from("patient_access")
+      .select("patient_id, permissions, access_type")
+      .eq("professional_id", userId)
+      .eq("is_active", true);
+
+    // Médicos, cuidadores e familiares só recebem
+    // os vínculos correspondentes ao seu perfil.
+    // Administradores continuam dependendo de um vínculo ativo.
+    if (role !== "admin") {
+      accessQuery = accessQuery.eq("access_type", role);
+    }
+
+    const { data: accessRows, error: accessError } =
+      await accessQuery;
+
+    if (accessError) {
+      throw accessError;
+    }
+
+    const patientIds = [
+      ...new Set(
+        (accessRows || [])
+          .map((row) => row.patient_id)
+          .filter(Boolean)
+      ),
+    ];
+
+    if (patientIds.length === 0) {
+      return [];
+    }
+
+    const { data: patientRows, error: patientsError } =
+      await supabase
+        .from("patients")
+        .select("*")
+        .in("id", patientIds);
+
+    if (patientsError) {
+      throw patientsError;
+    }
+
+    const permissionsByPatient = (accessRows || []).reduce(
+      (accumulator, row) => {
+        accumulator[row.patient_id] = normalizePermissions(
+          row.permissions
+        );
+        return accumulator;
+      },
+      {}
+    );
+
+    const mappedPatients = (patientRows || []).map((entry) => ({
+      ...mapPatientFromDatabase(entry),
+      permissions: permissionsByPatient[entry.id] || {},
+    }));
+
+    if (signal?.aborted) {
+      return [];
+    }
+
+    return mappedPatients;
+  } catch (error) {
+    console.error(
+      "Erro ao carregar pacientes autorizados:",
+      error
+    );
+    throw error;
+  } finally {
+    if (!signal?.aborted) {
+      setPatientsLoading(false);
+    }
+  }
+};
+
 
   // ==========================================================
   // NAVEGAÇÃO SEGURA
@@ -1055,28 +1212,66 @@ export default function App() {
   // ==========================================================
 
   useEffect(() => {
-    getPatient().then((basePatient) => {
-      if (!basePatient) return;
-
-      setPatients((prev) => {
-        if (
-          prev.some(
-            (entry) => entry.id === basePatient.id
-          )
-        ) {
-          return prev;
-        }
-
-        return [basePatient, ...prev];
-      });
-    });
-
     const timer = setInterval(() => {
       setClock(new Date());
     }, 1000);
 
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!currentUser?.id || !authRole) {
+      setPatients([]);
+      setPatientsLoading(false);
+      return;
+    }
+
+    if (authRole === "patient") {
+      setPatients([]);
+      setPatientsLoading(false);
+      return;
+    }
+
+    const abortController = new AbortController();
+
+    loadAuthorizedPatients(
+      currentUser.id,
+      authRole,
+      abortController.signal
+    )
+      .then((authorizedPatients) => {
+        if (abortController.signal.aborted) return;
+
+        setPatients(authorizedPatients);
+
+        setSelectedPatientId((previousSelectedId) => {
+          if (
+            previousSelectedId &&
+            authorizedPatients.some(
+              (entry) => entry.id === previousSelectedId
+            )
+          ) {
+            return previousSelectedId;
+          }
+
+          return authorizedPatients[0]?.id || null;
+        });
+      })
+      .catch((error) => {
+        if (abortController.signal.aborted) return;
+
+        console.error(
+          "Erro ao carregar pacientes autorizados:",
+          error
+        );
+
+        setPatients([]);
+      });
+
+    return () => {
+      abortController.abort();
+    };
+  }, [currentUser?.id, authRole]);
 
   // ==========================================================
   // RESTAURAÇÃO E MONITORAMENTO DA SESSÃO SUPABASE
@@ -1118,7 +1313,7 @@ export default function App() {
                 !isPatientProfileComplete(loadedPatient)
             );
 
-            setPage("configuracoes");
+            setPage(getFallbackPageForRole(profile.role));
           }
         } catch (profileError) {
           console.error(
@@ -1187,7 +1382,7 @@ export default function App() {
                   !isPatientProfileComplete(loadedPatient)
               );
 
-              setPage("configuracoes");
+              setPage(getFallbackPageForRole(profile.role));
             })
             .catch((error) => {
               console.error(
@@ -1211,7 +1406,7 @@ export default function App() {
 
   useEffect(() => {
     if (
-      isClinicalRole(authRole) &&
+      isViewerRole(authRole) &&
       !selectedPatientId &&
       patients.length > 0
     ) {
@@ -1228,8 +1423,23 @@ export default function App() {
 
     if (!isPageAllowed(authRole, page)) {
       setPage(getFallbackPageForRole(authRole));
+      return;
     }
-  }, [authRole, page]);
+
+    if (
+      isViewerRole(authRole) &&
+      requiresPatientPermission(page) &&
+      hasSelectedPatient &&
+      !hasPagePermission
+    ) {
+      setPage("clientes");
+    }
+  }, [
+    authRole,
+    hasPagePermission,
+    hasSelectedPatient,
+    page,
+  ]);
 
   const effectivePage =
     authRole && isPageAllowed(authRole, page)
@@ -1304,13 +1514,6 @@ export default function App() {
   // ==========================================================
   // PERSISTÊNCIA DOS PACIENTES E CHATS
   // ==========================================================
-
-  useEffect(() => {
-    localStorage.setItem(
-      PATIENTS_STORAGE_KEY,
-      JSON.stringify(patients)
-    );
-  }, [patients]);
 
   useEffect(() => {
     localStorage.setItem(
@@ -1443,7 +1646,7 @@ export default function App() {
           !isPatientProfileComplete(loadedPatient)
       );
 
-      setPage("configuracoes");
+      setPage(getFallbackPageForRole(profile.role));
 
       return {
         ok: true,
@@ -1479,6 +1682,8 @@ export default function App() {
 
     const password = payload?.password;
 
+    const role = String(payload?.role || "patient");
+
     const birthDate = payload?.birthDate || "";
     const sex = payload?.sex || "";
 
@@ -1499,7 +1704,18 @@ export default function App() {
       };
     }
 
-    if (!birthDate || !sex) {
+    if (
+      !["patient", "doctor", "caregiver", "family"].includes(
+        role
+      )
+    ) {
+      return {
+        ok: false,
+        message: "Tipo de conta inválido.",
+      };
+    }
+
+    if (role === "patient" && (!birthDate || !sex)) {
       return {
         ok: false,
         message:
@@ -1508,9 +1724,10 @@ export default function App() {
     }
 
     if (
-      !Number.isFinite(weight) ||
-      weight <= 0 ||
-      weight > 500
+      role === "patient" &&
+      (!Number.isFinite(weight) ||
+        weight <= 0 ||
+        weight > 500)
     ) {
       return {
         ok: false,
@@ -1519,9 +1736,10 @@ export default function App() {
     }
 
     if (
-      !Number.isFinite(height) ||
-      height <= 0 ||
-      height > 300
+      role === "patient" &&
+      (!Number.isFinite(height) ||
+        height <= 0 ||
+        height > 300)
     ) {
       return {
         ok: false,
@@ -1536,14 +1754,6 @@ export default function App() {
       };
     }
 
-    if (payload?.role && payload.role !== "patient") {
-      return {
-        ok: false,
-        message:
-          "O cadastro público está disponível somente para pacientes.",
-      };
-    }
-
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -1551,12 +1761,16 @@ export default function App() {
         emailRedirectTo: PUBLIC_APP_URL,
         data: {
           name,
-          role: "patient",
-          birth_date: birthDate,
-          sex,
-          weight,
-          height,
-          conditions,
+          role,
+          ...(role === "patient"
+            ? {
+                birth_date: birthDate,
+                sex,
+                weight,
+                height,
+                conditions,
+              }
+            : {}),
         },
       },
     });
@@ -1603,7 +1817,7 @@ export default function App() {
           !isPatientProfileComplete(loadedPatient)
       );
 
-      setPage("configuracoes");
+      setPage(getFallbackPageForRole(profile.role));
 
       return {
         ok: true,
@@ -1683,52 +1897,18 @@ export default function App() {
   };
 
   // ==========================================================
-  // CADASTRO DE PACIENTES
-  // ==========================================================
-
-  const handleAddPatient = ({ nome, idade }) => {
-    if (!isClinicalRole(authRole)) {
-      return {
-        ok: false,
-        message: "Você não tem permissão para cadastrar pacientes.",
-      };
-    }
-
-    const normalizedName = String(nome || "").trim();
-
-    if (!normalizedName) {
-      return {
-        ok: false,
-        message: "Informe o nome do paciente.",
-      };
-    }
-
-    const newPatient = buildPatient({
-      name: normalizedName,
-      idade,
-    });
-
-    setPatients((prev) => [...prev, newPatient]);
-
-    return {
-      ok: true,
-      message: `Paciente ${newPatient.nome} cadastrado. Selecione-o para iniciar o monitoramento.`,
-    };
-  };
-
-  // ==========================================================
   // SELEÇÃO DE PACIENTES
   // ==========================================================
 
   const handleSelectPatient = (patientId) => {
-    if (!isClinicalRole(authRole)) return;
+    if (!isViewerRole(authRole)) return;
 
     setSelectedPatientId(patientId);
     navigateSafe("dashboard");
   };
 
   const handleSelectPatientForChat = (patientId) => {
-    if (!isClinicalRole(authRole)) return;
+    if (!isViewerRole(authRole)) return;
 
     setSelectedPatientId(patientId);
   };
@@ -1843,7 +2023,9 @@ export default function App() {
     const activePatientId = patient?.id;
 
     const chatOpenForCurrentRole =
-      (authRole === "patient" &&
+      (["patient", "caregiver", "family"].includes(
+        authRole
+      ) &&
         ["chatPaciente", "contatos"].includes(
           effectivePage
         )) ||
@@ -1887,12 +2069,12 @@ export default function App() {
       return null;
     }
 
-    // Médico e administrador precisam selecionar paciente
-    // antes de acessar dados clínicos.
+    // Perfis que monitoram pacientes precisam selecionar
+    // o paciente antes de abrir dados vinculados.
     if (
-      isClinicalRole(authRole) &&
+      isViewerRole(authRole) &&
       !hasSelectedPatient &&
-      !["clientes", "contatos", "chatAdmin"].includes(
+      !["clientes", "contatos", "chatAdmin", "chatPaciente"].includes(
         effectivePage
       )
     ) {
@@ -1901,41 +2083,132 @@ export default function App() {
           patients={patients}
           selectedPatientId={selectedPatientId}
           onSelectPatient={handleSelectPatient}
-          onAddPatient={handleAddPatient}
+          title={
+            authRole === "family"
+              ? "Pacientes autorizados"
+              : "Meus Pacientes"
+          }
+          description="Selecione um paciente para visualizar apenas os dados liberados para sua conta."
+          listTitle="Lista de pacientes"
+          isLoading={patientsLoading}
+          emptyMessage="Nenhum paciente autorizado até o momento."
         />
       );
     }
 
     const canRenderWithoutPatient =
-      isClinicalRole(authRole) &&
-      ["clientes", "contatos", "chatAdmin"].includes(
+      isViewerRole(authRole) &&
+      [
+        "clientes",
+        "contatos",
+        "chatAdmin",
+        "chatPaciente",
+      ].includes(
         effectivePage
       );
 
     if (!patient && !canRenderWithoutPatient) {
       return (
         <div className="card-dark" role="status">
-          Nenhum paciente disponível para monitoramento.
+          Nenhum paciente autorizado para monitoramento.
         </div>
       );
     }
 
+    if (
+      isViewerRole(authRole) &&
+      hasSelectedPatient &&
+      requiresPatientPermission(effectivePage) &&
+      !hasPagePermission
+    ) {
+      return (
+        <div className="card-dark" role="status">
+          <div className="section-header mb-2">
+            Acesso não autorizado para este paciente
+          </div>
+
+          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+            Sua conta não possui permissão para visualizar esta área no
+            paciente selecionado.
+          </div>
+
+          <button
+            type="button"
+            className="btn-neuro mt-3"
+            onClick={() => navigateSafe("clientes")}
+          >
+            Voltar para Meus Pacientes
+          </button>
+        </div>
+      );
+    }
+
+    const isNonClinicalViewer =
+      authRole === "caregiver" || authRole === "family";
+
     switch (effectivePage) {
       case "clientes":
-        if (!isClinicalRole(authRole)) {
+        if (!isViewerRole(authRole)) {
           return null;
         }
 
         return (
-          <ClientesPage
-            patients={patients}
-            selectedPatientId={selectedPatientId}
-            onSelectPatient={handleSelectPatient}
-            onAddPatient={handleAddPatient}
-          />
+          <>
+            <ClientesPage
+              patients={patients}
+              selectedPatientId={selectedPatientId}
+              onSelectPatient={handleSelectPatient}
+              title={
+                authRole === "family"
+                  ? "Pacientes autorizados"
+                  : "Meus Pacientes"
+              }
+              description={
+                authRole === "doctor" || authRole === "admin"
+                  ? "Selecione um paciente para abrir o painel autorizado."
+                  : "Selecione um paciente para acompanhar os dados liberados para sua conta."
+              }
+              listTitle="Lista de pacientes"
+              isLoading={patientsLoading}
+              emptyMessage="Nenhum paciente autorizado no momento."
+            />
+
+            {hasSelectedPatient &&
+              selectedPatientPermissionCount === 0 && (
+                <div
+                  className="card-dark mt-4"
+                  role="status"
+                >
+                  <div className="section-header mb-2">
+                    Sem permissões liberadas
+                  </div>
+
+                  <div
+                    style={{
+                      fontSize: 14,
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Este paciente ainda não liberou visualização de informações
+                    para sua conta.
+                  </div>
+                </div>
+              )}
+          </>
         );
 
       case "dashboard":
+        if (isNonClinicalViewer) {
+          return (
+            <AuthorizedPatientOverviewPage
+              patient={patient}
+              permissions={selectedPatientPermissions}
+              authRole={authRole}
+              onNavigate={navigateSafe}
+            />
+          );
+        }
+
         return (
           <Dashboard
             patient={patient}
@@ -1961,6 +2234,9 @@ export default function App() {
 
       case "paciente":
         return <PacientePage patient={patient} />;
+
+      case "diario":
+        return <DigitalDiaryPage patient={patient} />;
 
       // ------------------------------------------------------
       // CHAT
@@ -2005,7 +2281,19 @@ export default function App() {
           );
         }
 
-        return (
+        return hasSelectedPatient ? (
+          <PacienteChatPage
+            patient={patient}
+            setPage={navigateSafe}
+            onLogout={handleLogout}
+            chat={activeHumanChat}
+            onSendMessage={(text) =>
+              handleSendHumanMessage(text, authRole)
+            }
+            currentUserName={currentUser?.name}
+            directMode
+          />
+        ) : (
           <ChatAccessPage
             patient={patient}
             setPage={navigateSafe}
@@ -2015,14 +2303,18 @@ export default function App() {
         );
 
       case "chatPaciente":
-        if (authRole !== "patient") {
+        if (
+          authRole !== "patient" &&
+          authRole !== "caregiver" &&
+          authRole !== "family"
+        ) {
           return (
             <ChatAccessPage
               patient={patient}
               setPage={navigateSafe}
               authRole={authRole}
               unreadCount={activeHumanChatUnread}
-              accessError="Apenas pacientes podem acessar esta área."
+              accessError="Esta área está disponível para paciente, cuidador e familiar."
             />
           );
         }
@@ -2162,6 +2454,10 @@ export default function App() {
   const roleLabel =
     authRole === "doctor"
       ? "Médico"
+      : authRole === "caregiver"
+        ? "Cuidador"
+        : authRole === "family"
+          ? "Familiar"
       : authRole === "admin"
         ? "Administrador"
         : "Paciente";
@@ -2314,7 +2610,7 @@ function getInitialPageFromPath() {
 
   return [
     "clientes", "dashboard", "cardio", "neural", "risco",
-    "historico", "dispositivos", "paciente", "contatos",
+    "historico", "dispositivos", "paciente", "diario", "contatos",
     "chatPaciente", "chatAdmin", "suporte", "configuracoes",
   ].includes(page)
     ? page

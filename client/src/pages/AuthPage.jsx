@@ -7,6 +7,8 @@ export default function AuthPage({
   onResendConfirmation,
 }) {
   const [step, setStep] = useState("login");
+  const [selectedRegisterRole, setSelectedRegisterRole] =
+    useState("patient");
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState("error");
   const [loading, setLoading] = useState(false);
@@ -26,6 +28,20 @@ export default function AuthPage({
     height: "",
     conditions: "",
   });
+
+  const [accountRegisterData, setAccountRegisterData] =
+    useState({
+      name: "",
+      email: "",
+      password: "",
+    });
+
+  const roleLabels = {
+    patient: "Paciente",
+    doctor: "Médico",
+    caregiver: "Cuidador",
+    family: "Familiar",
+  };
 
   const showFeedback = (message, type = "error") => {
     setFeedback(message);
@@ -82,11 +98,16 @@ export default function AuthPage({
   // =====================================================
 
   const submitResendConfirmation = async () => {
-  const email = (
+  const emailSource =
     step === "login"
       ? loginData.email
-      : patientRegisterData.email
-  ).trim().toLowerCase();
+      : step === "registerAccount"
+        ? accountRegisterData.email
+        : patientRegisterData.email;
+
+  const email = String(emailSource || "")
+    .trim()
+    .toLowerCase();
 
   if (!email) {
     showFeedback("Informe seu e-mail antes de solicitar o reenvio.");
@@ -263,12 +284,99 @@ export default function AuthPage({
   };
 
   // =====================================================
+  // CADASTRO DE MÉDICO / CUIDADOR / FAMILIAR
+  // =====================================================
+
+  const submitAccountRegister = async (e) => {
+    e.preventDefault();
+
+    const name = accountRegisterData.name.trim();
+    const email = accountRegisterData.email.trim().toLowerCase();
+    const password = accountRegisterData.password;
+
+    if (!name || !email || !password) {
+      showFeedback("Preencha todos os campos obrigatórios.");
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showFeedback("Informe um endereço de e-mail válido.");
+      return;
+    }
+
+    if (password.length < 6) {
+      showFeedback(
+        "A senha deve possuir pelo menos 6 caracteres."
+      );
+      return;
+    }
+
+    setLoading(true);
+    clearFeedback();
+
+    try {
+      const result = await onRegister({
+        name,
+        email,
+        password,
+        role: selectedRegisterRole,
+      });
+
+      if (!result?.ok) {
+        showFeedback(
+          result?.message ||
+            "Não foi possível concluir o cadastro."
+        );
+        return;
+      }
+
+      showFeedback(
+        result.message ||
+          `${roleLabels[selectedRegisterRole]} cadastrado com sucesso!`,
+        "success"
+      );
+
+      if (result.requiresConfirmation) {
+        setLoginData((prev) => ({
+          ...prev,
+          email,
+          password: "",
+        }));
+
+        setAccountRegisterData({
+          name: "",
+          email,
+          password: "",
+        });
+      }
+    } catch (error) {
+      showFeedback(
+        error?.message ||
+          "Erro ao cadastrar conta."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // =====================================================
   // NAVEGAÇÃO ENTRE TELAS
   // =====================================================
 
   const changeStep = (newStep) => {
     setStep(newStep);
     clearFeedback();
+  };
+
+  const openRoleRegister = (role) => {
+    setSelectedRegisterRole(role);
+
+    if (role === "patient") {
+      changeStep("registerPatient");
+      return;
+    }
+
+    changeStep("registerAccount");
   };
 
   // =====================================================
@@ -370,9 +478,33 @@ export default function AuthPage({
             <button
               type="button"
               className="btn-neuro"
-              onClick={() => changeStep("registerPatient")}
+              onClick={() => openRoleRegister("patient")}
             >
               Sou paciente
+            </button>
+
+            <button
+              type="button"
+              className="btn-neuro"
+              onClick={() => openRoleRegister("doctor")}
+            >
+              Sou médico
+            </button>
+
+            <button
+              type="button"
+              className="btn-neuro"
+              onClick={() => openRoleRegister("caregiver")}
+            >
+              Sou cuidador
+            </button>
+
+            <button
+              type="button"
+              className="btn-neuro"
+              onClick={() => openRoleRegister("family")}
+            >
+              Sou familiar
             </button>
 
             <button
@@ -384,6 +516,102 @@ export default function AuthPage({
             </button>
 
           </div>
+        )}
+
+        {/* CADASTRO DE MÉDICO / CUIDADOR / FAMILIAR */}
+
+        {step === "registerAccount" && (
+          <form
+            className="d-flex flex-column gap-2"
+            onSubmit={submitAccountRegister}
+          >
+            <div className="auth-label">
+              Cadastro de {roleLabels[selectedRegisterRole] || "conta"}
+            </div>
+
+            <label htmlFor="account-name">Nome completo</label>
+            <input
+              id="account-name"
+              type="text"
+              className="support-input"
+              placeholder="Nome completo"
+              autoComplete="name"
+              value={accountRegisterData.name}
+              onChange={(e) => {
+                setAccountRegisterData((prev) => ({
+                  ...prev,
+                  name: e.target.value,
+                }));
+                clearFeedback();
+              }}
+              required
+            />
+
+            <label htmlFor="account-email">E-mail</label>
+            <input
+              id="account-email"
+              type="email"
+              className="support-input"
+              placeholder="E-mail"
+              autoComplete="email"
+              value={accountRegisterData.email}
+              onChange={(e) => {
+                setAccountRegisterData((prev) => ({
+                  ...prev,
+                  email: e.target.value,
+                }));
+                clearFeedback();
+              }}
+              required
+            />
+
+            <label htmlFor="account-password">Senha</label>
+            <input
+              id="account-password"
+              type="password"
+              className="support-input"
+              placeholder="Mínimo de 6 caracteres"
+              autoComplete="new-password"
+              minLength={6}
+              value={accountRegisterData.password}
+              onChange={(e) => {
+                setAccountRegisterData((prev) => ({
+                  ...prev,
+                  password: e.target.value,
+                }));
+                clearFeedback();
+              }}
+              required
+            />
+
+            <button
+              type="submit"
+              className="btn-neuro mt-2"
+              disabled={loading}
+            >
+              {loading ? "Cadastrando..." : "Criar conta"}
+            </button>
+
+            <button
+              type="button"
+              className="btn-neuro"
+              onClick={submitResendConfirmation}
+              disabled={loading}
+            >
+              {loading
+                ? "Aguarde..."
+                : "Reenviar e-mail de confirmação"}
+            </button>
+
+            <button
+              type="button"
+              className="btn-neuro"
+              onClick={() => changeStep("selectRole")}
+              disabled={loading}
+            >
+              Voltar
+            </button>
+          </form>
         )}
 
         {/* CADASTRO DE PACIENTE */}
