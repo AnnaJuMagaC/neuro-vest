@@ -82,50 +82,55 @@ export default function AuthPage({
   // =====================================================
 
   const submitResendConfirmation = async () => {
-    const email = patientRegisterData.email.trim().toLowerCase();
+  const email = (
+    step === "login"
+      ? loginData.email
+      : patientRegisterData.email
+  ).trim().toLowerCase();
 
-    if (!email) {
-      showFeedback("Informe seu e-mail no cadastro.");
-      return;
-    }
+  if (!email) {
+    showFeedback("Informe seu e-mail antes de solicitar o reenvio.");
+    return;
+  }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showFeedback("Informe um endereço de e-mail válido.");
-      return;
-    }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showFeedback("Informe um endereço de e-mail válido.");
+    return;
+  }
 
-    if (!onResendConfirmation) {
-      showFeedback("A opção de reenvio não está disponível.");
-      return;
-    }
+  if (!onResendConfirmation) {
+    showFeedback("A opção de reenvio não está disponível.");
+    return;
+  }
 
-    setLoading(true);
-    clearFeedback();
+  setLoading(true);
+  clearFeedback();
 
-    try {
-      const result = await onResendConfirmation(email);
+  try {
+    const result = await onResendConfirmation(email);
 
-      if (!result?.ok) {
-        showFeedback(
-          result?.message ||
-            "Não foi possível reenviar o e-mail de confirmação."
-        );
-        return;
-      }
-
+    if (!result?.ok) {
       showFeedback(
-        result.message ||
-          "Solicitação realizada. Verifique sua caixa de entrada e o spam.",
-        "success"
+        result?.message ||
+          "Não foi possível reenviar o e-mail de confirmação."
       );
-    } catch (error) {
-      showFeedback(
+      return;
+    }
+
+    showFeedback(
+      result.message ||
+        "Solicitação realizada. Verifique sua caixa de entrada e a pasta de spam.",
+      "success"
+    );
+  } catch (error) {
+    showFeedback(
+      error?.message ||
         "Erro ao solicitar novo e-mail. Tente novamente."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   // =====================================================
   // CADASTRO DE PACIENTE
@@ -332,6 +337,14 @@ export default function AuthPage({
               disabled={loading}
             >
               {loading ? "Aguarde..." : "Acessar"}
+            </button>
+
+            <button
+              type="button" className="btn-neuro"
+              onClick={submitResendConfirmation}
+              disabled={loading}
+            >
+              {loading ? "Aguarde..." : "Reenviar e-mail de confirmação"}
             </button>
 
             <button
