@@ -190,11 +190,10 @@ const handleSaveProfile = async (event) => {
     if (currentUser?.id) {
         const { error } = await supabase
         .from("profiles")
+        // A tabela profiles possui somente a coluna name para este cadastro.
+        // Telefone e foto permanecem salvos localmente neste momento.
         .update({
             name: profile.name.trim(),
-            email: profile.email.trim(),
-            phone: profile.phone.trim(),
-            avatar_url: profile.photo || null,
         })
         .eq("id", currentUser.id);
 
@@ -525,8 +524,9 @@ return (
                     name="email"
                     type="email"
                     value={profile.email}
-                    onChange={handleProfileChange}
+                    readOnly
                     className="form-control"
+                    title="O e-mail da conta é gerenciado pelo cadastro de autenticação."
                     />
                 </label>
 

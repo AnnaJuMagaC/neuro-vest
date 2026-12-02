@@ -2096,7 +2096,28 @@ export default function App() {
   // ==========================================================
   // VERIFICAÇÃO DA SESSÃO
   // ==========================================================
+    // SINCRONIZAÇÃO DA NAVEGAÇÃO COM A URL
 
+  useEffect(() => {
+    const handlePopState = () => {
+      setPage(getInitialPageFromPath());
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    const targetPath =
+      page === "dashboard" ? "/dashboard" : `/${page}`;
+
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, "", targetPath);
+    }
+  }, [page]);
   if (!authReady) {
     return null;
   }
@@ -2297,23 +2318,3 @@ function getInitialPageFromPath() {
     : "dashboard";
 }
 
-// Sincroniza a página interna com a URL e suporta navegação pelo histórico do navegador.
-useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const handlePopState = () => {
-      setPage(getInitialPageFromPath());
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const targetPath = page === "dashboard" ? "/dashboard" : `/${page}`;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, "", targetPath);
-    }
-  }, [page]);
