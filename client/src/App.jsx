@@ -878,12 +878,12 @@ function resolveTheme(mode) {
 function getInitialThemeMode() {
   const saved = readLocalStorage(
     THEME_STORAGE_KEY,
-    "light"
+    "auto"
   );
 
   return ["light", "dark", "auto"].includes(saved)
     ? saved
-    : "light";
+    : "auto";
 }
 
 // ============================================================
@@ -995,8 +995,10 @@ export default function App() {
   const [humanChatUnread, setHumanChatUnread] =
     useState(getInitialHumanChatUnread);
 
+  // Antes do login, o tema sempre acompanha o sistema operacional.
+  // Após a autenticação, passa a valer a preferência salva do usuário.
   const [resolvedTheme, setResolvedTheme] = useState(
-    () => resolveTheme(getInitialThemeMode())
+    getSystemTheme
   );
 
   const authRole = currentUser?.role || null;
@@ -1243,13 +1245,18 @@ export default function App() {
   // ==========================================================
 
   useEffect(() => {
-    localStorage.setItem(
-      THEME_STORAGE_KEY,
-      JSON.stringify(themeMode)
-    );
+    const activeThemeMode = currentUser ? themeMode : "auto";
 
-    setResolvedTheme(resolveTheme(themeMode));
-  }, [themeMode]);
+    // Só persiste a preferência quando existe uma sessão autenticada.
+    if (currentUser) {
+      localStorage.setItem(
+        THEME_STORAGE_KEY,
+        JSON.stringify(themeMode)
+      );
+    }
+
+    setResolvedTheme(resolveTheme(activeThemeMode));
+  }, [themeMode, currentUser]);
 
   useEffect(() => {
     if (
@@ -1263,8 +1270,10 @@ export default function App() {
       "(prefers-color-scheme: dark)"
     );
 
+    const activeThemeMode = currentUser ? themeMode : "auto";
+
     const handleChange = () => {
-      if (themeMode === "auto") {
+      if (activeThemeMode === "auto") {
         setResolvedTheme(
           media.matches ? "dark" : "light"
         );
@@ -1287,7 +1296,7 @@ export default function App() {
         media.removeListener(handleChange);
       }
     };
-  }, [themeMode]);
+  }, [themeMode, currentUser]);
 
   useEffect(() => {
     document.documentElement.setAttribute(
