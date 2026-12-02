@@ -877,9 +877,10 @@ function resolveTheme(mode) {
 }
 
 function getInitialThemeMode() {
+  // Sem preferência salva, acompanha o tema do sistema operacional.
   const saved = readLocalStorage(
     THEME_STORAGE_KEY,
-    "light"
+    "auto"
   );
 
   return ["light", "dark", "auto"].includes(saved)
