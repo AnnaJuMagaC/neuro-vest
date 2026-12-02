@@ -30,6 +30,7 @@ const THEME_STORAGE_KEY = "neurovest-theme-mode";
 const PATIENTS_STORAGE_KEY = "neurovest-patients";
 const HUMAN_CHAT_STORAGE_KEY = "neurovest-human-chat-threads";
 const HUMAN_CHAT_UNREAD_STORAGE_KEY = "neurovest-human-chat-unread";
+const PUBLIC_APP_URL = "https://neuro-vest-jlys.vercel.app";
 
 // ============================================================
 // FUNÇÕES AUXILIARES
@@ -878,12 +879,12 @@ function resolveTheme(mode) {
 function getInitialThemeMode() {
   const saved = readLocalStorage(
     THEME_STORAGE_KEY,
-    "auto"
+    "light"
   );
 
   return ["light", "dark", "auto"].includes(saved)
     ? saved
-    : "auto";
+    : "light";
 }
 
 // ============================================================
@@ -995,10 +996,8 @@ export default function App() {
   const [humanChatUnread, setHumanChatUnread] =
     useState(getInitialHumanChatUnread);
 
-  // Antes do login, o tema sempre acompanha o sistema operacional.
-  // Após a autenticação, passa a valer a preferência salva do usuário.
   const [resolvedTheme, setResolvedTheme] = useState(
-    getSystemTheme
+    () => resolveTheme(getInitialThemeMode())
   );
 
   const authRole = currentUser?.role || null;
@@ -1245,18 +1244,13 @@ export default function App() {
   // ==========================================================
 
   useEffect(() => {
-    const activeThemeMode = currentUser ? themeMode : "auto";
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify(themeMode)
+    );
 
-    // Só persiste a preferência quando existe uma sessão autenticada.
-    if (currentUser) {
-      localStorage.setItem(
-        THEME_STORAGE_KEY,
-        JSON.stringify(themeMode)
-      );
-    }
-
-    setResolvedTheme(resolveTheme(activeThemeMode));
-  }, [themeMode, currentUser]);
+    setResolvedTheme(resolveTheme(themeMode));
+  }, [themeMode]);
 
   useEffect(() => {
     if (
@@ -1270,10 +1264,8 @@ export default function App() {
       "(prefers-color-scheme: dark)"
     );
 
-    const activeThemeMode = currentUser ? themeMode : "auto";
-
     const handleChange = () => {
-      if (activeThemeMode === "auto") {
+      if (themeMode === "auto") {
         setResolvedTheme(
           media.matches ? "dark" : "light"
         );
@@ -1296,7 +1288,7 @@ export default function App() {
         media.removeListener(handleChange);
       }
     };
-  }, [themeMode, currentUser]);
+  }, [themeMode]);
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -1555,6 +1547,7 @@ export default function App() {
       email,
       password,
       options: {
+        emailRedirectTo: PUBLIC_APP_URL,
         data: {
           name,
           role: "patient",
@@ -1650,7 +1643,7 @@ export default function App() {
       type: "signup",
       email: normalizedEmail,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: PUBLIC_APP_URL,
       },
     });
 
