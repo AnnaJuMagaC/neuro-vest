@@ -144,9 +144,16 @@ function isPatientProfileComplete(patient) {
 // PERFIL SUPABASE
 // ============================================================
 
+
 async function getAuthenticatedProfile(authUser) {
   if (!authUser?.id) {
     throw new Error("Usuário não autenticado.");
+  }
+
+  if (!supabase) {
+    throw new Error(
+      "Conexão com o Supabase indisponível. Verifique as variáveis de ambiente."
+    );
   }
 
   const { data, error } = await supabase
@@ -175,13 +182,21 @@ async function getAuthenticatedProfile(authUser) {
   };
 }
 
+
 // ============================================================
 // CARREGAMENTO E CRIAÇÃO DO CADASTRO DO PACIENTE
 // ============================================================
 
+
 async function getOrCreatePatientRecord(authUser) {
   if (!authUser?.id) {
     throw new Error("Usuário não autenticado.");
+  }
+
+  if (!supabase) {
+    throw new Error(
+      "Conexão com o Supabase indisponível. Verifique as variáveis de ambiente."
+    );
   }
 
   // Primeiro verifica se o cadastro já existe.
@@ -1103,8 +1118,14 @@ export default function App() {
         );
 
   
+
 const loadAuthorizedPatients = async (userId, role, signal) => {
   if (!userId || !isViewerRole(role)) {
+    return [];
+  }
+
+  if (!supabase) {
+    setPatientsLoading(false);
     return [];
   }
 
@@ -1276,128 +1297,109 @@ const loadAuthorizedPatients = async (userId, role, signal) => {
   // RESTAURAÇÃO E MONITORAMENTO DA SESSÃO SUPABASE
   // ==========================================================
 
-  useEffect(() => {
-    let mounted = true;
+  
+useEffect(() => {
+  let mounted = true;
+  let subscription = null;
 
-    const loadSession = async () => {
-      const { data, error } =
-        await supabase.auth.getSession();
+  if (!supabase) {
+    console.error(
+      "Supabase não configurado. Verifique VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY na Vercel."
+    );
+    setAuthReady(true);
+    return () => {
+      mounted = false;
+    };
+  }
 
-      if (error) {
-        console.error("Erro ao verificar sessão:", error);
-      }
-
+  const loadSession = async () => {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
       if (!mounted) return;
 
       if (data?.session?.user) {
-        try {
-          const profile = await getAuthenticatedProfile(
-            data.session.user
-          );
+        const profile = await getAuthenticatedProfile(data.session.user);
+        let loadedPatient = null;
 
-          let loadedPatient = null;
-
-          if (profile.role === "patient") {
-            loadedPatient = await getOrCreatePatientRecord(
-              data.session.user
-            );
-          }
-
-          if (mounted) {
-            setCurrentUser(profile);
-            setPatientRecord(loadedPatient);
-
-            setShowPatientSetup(
-              profile.role === "patient" &&
-                !isPatientProfileComplete(loadedPatient)
-            );
-
-            setPage(getFallbackPageForRole(profile.role));
-          }
-        } catch (profileError) {
-          console.error(
-            "Erro ao carregar perfil ou cadastro do paciente:",
-            profileError
-          );
-
-          await supabase.auth.signOut();
-
-          if (mounted) {
-            setCurrentUser(null);
-            setPatientRecord(null);
-            setShowPatientSetup(false);
-          }
+        if (profile.role === "patient") {
+          loadedPatient = await getOrCreatePatientRecord(data.session.user);
         }
+
+        if (!mounted) return;
+
+        setCurrentUser(profile);
+        setPatientRecord(loadedPatient);
+        setShowPatientSetup(
+          profile.role === "patient" &&
+          !isPatientProfileComplete(loadedPatient)
+        );
+        setPage(getFallbackPageForRole(profile.role));
       } else {
         setCurrentUser(null);
         setPatientRecord(null);
         setShowPatientSetup(false);
       }
-
+    } catch (error) {
+      console.error("Erro ao restaurar sessão:", error);
       if (mounted) {
-        setAuthReady(true);
+        setCurrentUser(null);
+        setPatientRecord(null);
+        setShowPatientSetup(false);
       }
-    };
+    } finally {
+      if (mounted) setAuthReady(true);
+    }
+  };
 
-    loadSession();
+  loadSession();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (event === "SIGNED_OUT" || !session?.user) {
-          if (mounted) {
-            setCurrentUser(null);
-            setPatientRecord(null);
-            setShowPatientSetup(false);
-            setSelectedPatientId(null);
-            setPage("dashboard");
-          }
-
-          return;
+  const authListener = supabase.auth.onAuthStateChange(
+    (event, session) => {
+      if (event === "SIGNED_OUT" || !session?.user) {
+        if (mounted) {
+          setCurrentUser(null);
+          setPatientRecord(null);
+          setShowPatientSetup(false);
+          setSelectedPatientId(null);
+          setPage("dashboard");
         }
-
-        if (
-          event === "SIGNED_IN" ||
-          event === "TOKEN_REFRESHED"
-        ) {
-          getAuthenticatedProfile(session.user)
-            .then(async (profile) => {
-              let loadedPatient = null;
-
-              if (profile.role === "patient") {
-                loadedPatient = await getOrCreatePatientRecord(
-                  session.user
-                );
-              }
-
-              if (!mounted) return;
-
-              setCurrentUser(profile);
-              setPatientRecord(loadedPatient);
-
-              setShowPatientSetup(
-                profile.role === "patient" &&
-                  !isPatientProfileComplete(loadedPatient)
-              );
-
-              setPage(getFallbackPageForRole(profile.role));
-            })
-            .catch((error) => {
-              console.error(
-                "Erro ao carregar perfil ou paciente:",
-                error
-              );
-            });
-        }
+        return;
       }
-    );
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        getAuthenticatedProfile(session.user)
+          .then(async (profile) => {
+            let loadedPatient = null;
+
+            if (profile.role === "patient") {
+              loadedPatient = await getOrCreatePatientRecord(session.user);
+            }
+
+            if (!mounted) return;
+
+            setCurrentUser(profile);
+            setPatientRecord(loadedPatient);
+            setShowPatientSetup(
+              profile.role === "patient" &&
+              !isPatientProfileComplete(loadedPatient)
+            );
+            setPage(getFallbackPageForRole(profile.role));
+          })
+          .catch((error) => {
+            console.error("Erro ao carregar perfil:", error);
+          });
+      }
+    }
+  );
+
+  subscription = authListener.data.subscription;
+
+  return () => {
+    mounted = false;
+    subscription?.unsubscribe();
+  };
+}, []);
 
   // ==========================================================
   // SELEÇÃO AUTOMÁTICA DO PACIENTE
@@ -1594,301 +1596,314 @@ const loadAuthorizedPatients = async (userId, role, signal) => {
   // ==========================================================
   // AUTENTICAÇÃO SUPABASE
   // ==========================================================
-  const handleSiteLogin = async ({ email, password }) => {
-    const normalizedEmail = String(email || "")
-      .trim()
-      .toLowerCase();
+  
+const handleSiteLogin = async ({ email, password }) => {
+  if (!supabase) {
+    return {
+      ok: false,
+      message:
+        "Não foi possível conectar ao servidor. Verifique a configuração do Supabase.",
+    };
+  }
 
-    if (!normalizedEmail || !password) {
-      return {
-        ok: false,
-        message: "Informe seu e-mail e sua senha.",
-      };
+  const normalizedEmail = String(email || "")
+    .trim()
+    .toLowerCase();
+
+  if (!normalizedEmail || !password) {
+    return {
+      ok: false,
+      message: "Informe seu e-mail e sua senha.",
+    };
+  }
+
+  const { data, error } =
+    await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.message === "Invalid login credentials"
+          ? "E-mail ou senha incorretos."
+          : error.message,
+    };
+  }
+
+  try {
+    const profile = await getAuthenticatedProfile(data.user);
+
+    let loadedPatient = null;
+
+    if (profile.role === "patient") {
+      loadedPatient = await getOrCreatePatientRecord(data.user);
     }
 
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password,
-      });
+    setCurrentUser(profile);
+    setPatientRecord(loadedPatient);
+    setSelectedPatientId(null);
 
-    if (error) {
-      return {
-        ok: false,
-        message:
-          error.message === "Invalid login credentials"
-            ? "E-mail ou senha incorretos."
-            : error.message,
-      };
-    }
+    setShowPatientSetup(
+      profile.role === "patient" &&
+        !isPatientProfileComplete(loadedPatient)
+    );
 
-    try {
-      const profile = await getAuthenticatedProfile(data.user);
+    setPage(getFallbackPageForRole(profile.role));
 
-      let loadedPatient = null;
+    return {
+      ok: true,
+      user: profile,
+    };
+  } catch (profileError) {
+    console.error(
+      "Erro ao carregar dados do usuário:",
+      profileError
+    );
 
-      if (profile.role === "patient") {
-        loadedPatient = await getOrCreatePatientRecord(data.user);
-      }
+    await supabase.auth.signOut();
 
-      setCurrentUser(profile);
-      setPatientRecord(loadedPatient);
-      setSelectedPatientId(null);
+    return {
+      ok: false,
+      message:
+        profileError?.message ||
+        "Não foi possível carregar seu perfil ou seus dados de paciente.",
+    };
+  }
+};
 
-      setShowPatientSetup(
-        profile.role === "patient" &&
-          !isPatientProfileComplete(loadedPatient)
-      );
-
-      setPage(getFallbackPageForRole(profile.role));
-
-      return {
-        ok: true,
-        user: profile,
-      };
-    } catch (profileError) {
-      console.error(
-        "Erro ao carregar dados do usuário:",
-        profileError
-      );
-
-      await supabase.auth.signOut();
-
-      return {
-        ok: false,
-        message:
-          profileError?.message ||
-          "Não foi possível carregar seu perfil ou seus dados de paciente.",
-      };
-    }
-  };
 
   // ==========================================================
   // CADASTRO DE CONTA E DADOS DO PACIENTE
   // ==========================================================
 
-  const handleSiteRegister = async (payload) => {
-    const name = String(payload?.name || "").trim();
+  
+const handleSiteRegister = async (payload) => {
+  if (!supabase) {
+    return {
+      ok: false,
+      message:
+        "Não foi possível conectar ao servidor. Verifique a configuração do Supabase.",
+    };
+  }
 
-    const email = String(payload?.email || "")
-      .trim()
-      .toLowerCase();
+  const name = String(payload?.name || "").trim();
 
-    const password = payload?.password;
+  const email = String(payload?.email || "")
+    .trim()
+    .toLowerCase();
 
-    const role = String(payload?.role || "patient");
+  const password = payload?.password;
 
-    const birthDate = payload?.birthDate || "";
-    const sex = payload?.sex || "";
+  const role = String(payload?.role || "patient");
 
-    const weight = Number(payload?.weight);
-    const height = Number(payload?.height);
+  const birthDate = payload?.birthDate || "";
+  const sex = payload?.sex || "";
 
-    const conditions = String(
-      payload?.conditions || ""
-    )
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+  const weight = Number(payload?.weight);
+  const height = Number(payload?.height);
 
-    if (!name || !email || !password) {
-      return {
-        ok: false,
-        message: "Preencha todos os campos.",
-      };
-    }
+  const conditions = String(payload?.conditions || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 
-    if (
-      !["patient", "doctor", "caregiver", "family"].includes(
-        role
-      )
-    ) {
-      return {
-        ok: false,
-        message: "Tipo de conta inválido.",
-      };
-    }
+  if (!name || !email || !password) {
+    return {
+      ok: false,
+      message: "Preencha todos os campos.",
+    };
+  }
 
-    if (role === "patient" && (!birthDate || !sex)) {
-      return {
-        ok: false,
-        message:
-          "Informe a data de nascimento e o sexo.",
-      };
-    }
+  if (
+    !["patient", "doctor", "caregiver", "family"].includes(role)
+  ) {
+    return {
+      ok: false,
+      message: "Tipo de conta inválido.",
+    };
+  }
 
-    if (
-      role === "patient" &&
-      (!Number.isFinite(weight) ||
-        weight <= 0 ||
-        weight > 500)
-    ) {
-      return {
-        ok: false,
-        message: "Informe um peso válido.",
-      };
-    }
+  if (role === "patient" && (!birthDate || !sex)) {
+    return {
+      ok: false,
+      message: "Informe a data de nascimento e o sexo.",
+    };
+  }
 
-    if (
-      role === "patient" &&
-      (!Number.isFinite(height) ||
-        height <= 0 ||
-        height > 300)
-    ) {
-      return {
-        ok: false,
-        message: "Informe uma altura válida.",
-      };
-    }
+  if (
+    role === "patient" &&
+    (!Number.isFinite(weight) || weight <= 0 || weight > 500)
+  ) {
+    return {
+      ok: false,
+      message: "Informe um peso válido.",
+    };
+  }
 
-    if (password.length < 6) {
-      return {
-        ok: false,
-        message: "A senha precisa ter pelo menos 6 caracteres.",
-      };
-    }
+  if (
+    role === "patient" &&
+    (!Number.isFinite(height) || height <= 0 || height > 300)
+  ) {
+    return {
+      ok: false,
+      message: "Informe uma altura válida.",
+    };
+  }
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: PUBLIC_APP_URL,
-        data: {
-          name,
-          role,
-          ...(role === "patient"
-            ? {
-                birth_date: birthDate,
-                sex,
-                weight,
-                height,
-                conditions,
-              }
-            : {}),
-        },
+  if (password.length < 6) {
+    return {
+      ok: false,
+      message: "A senha precisa ter pelo menos 6 caracteres.",
+    };
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: PUBLIC_APP_URL,
+      data: {
+        name,
+        role,
+        ...(role === "patient"
+          ? {
+              birth_date: birthDate,
+              sex,
+              weight,
+              height,
+              conditions,
+            }
+          : {}),
       },
-    });
+    },
+  });
 
-    if (error) {
-      return {
-        ok: false,
-        message: error.message,
-      };
+  if (error) {
+    return {
+      ok: false,
+      message: error.message,
+    };
+  }
+
+  // Quando a confirmação de e-mail está ativa,
+  // o Supabase normalmente não retorna uma sessão.
+  if (!data.session) {
+    return {
+      ok: true,
+      requiresConfirmation: true,
+      message:
+        "Cadastro realizado! Verifique seu e-mail para confirmar sua conta. Seus dados serão vinculados ao perfil no primeiro acesso.",
+    };
+  }
+
+  try {
+    const profile = await getAuthenticatedProfile(data.user);
+
+    let loadedPatient = null;
+
+    if (profile.role === "patient") {
+      loadedPatient = await getOrCreatePatientRecord(data.user);
     }
 
-    // Quando a confirmação de e-mail está ativa,
-    // o Supabase normalmente não retorna uma sessão.
-    // O formulário será exibido após o primeiro login
-    // confirmado, caso o perfil esteja incompleto.
-    if (!data.session) {
-      return {
-        ok: true,
-        requiresConfirmation: true,
-        message:
-          "Cadastro realizado! Verifique seu e-mail para confirmar sua conta. Seus dados serão vinculados ao perfil no primeiro acesso.",
-      };
-    }
+    setCurrentUser(profile);
+    setPatientRecord(loadedPatient);
+    setSelectedPatientId(null);
 
-    try {
-      const profile = await getAuthenticatedProfile(
-        data.user
-      );
+    setShowPatientSetup(
+      profile.role === "patient" &&
+        !isPatientProfileComplete(loadedPatient)
+    );
 
-      let loadedPatient = null;
+    setPage(getFallbackPageForRole(profile.role));
 
-      if (profile.role === "patient") {
-        loadedPatient = await getOrCreatePatientRecord(
-          data.user
-        );
-      }
+    return {
+      ok: true,
+      user: profile,
+    };
+  } catch (profileError) {
+    console.error("Erro ao finalizar cadastro:", profileError);
 
-      setCurrentUser(profile);
-      setPatientRecord(loadedPatient);
-      setSelectedPatientId(null);
-
-      setShowPatientSetup(
-        profile.role === "patient" &&
-          !isPatientProfileComplete(loadedPatient)
-      );
-
-      setPage(getFallbackPageForRole(profile.role));
-
-      return {
-        ok: true,
-        user: profile,
-      };
-    } catch (profileError) {
-      console.error(
-        "Erro ao finalizar cadastro:",
-        profileError
-      );
-
-      return {
-        ok: false,
-        message:
-          profileError?.message ||
-          "Sua conta foi criada, mas não foi possível salvar ou carregar os dados do paciente.",
-      };
-    }
-  };
+    return {
+      ok: false,
+      message:
+        profileError?.message ||
+        "Sua conta foi criada, mas não foi possível salvar ou carregar os dados do paciente.",
+    };
+  }
+};
 
   // ==========================================================
   // REENVIO DE CONFIRMAÇÃO
   // ==========================================================
 
-  const handleResendConfirmation = async (email) => {
-    const normalizedEmail = String(email || "")
-      .trim()
-      .toLowerCase();
-
-    if (!normalizedEmail) {
-      return {
-        ok: false,
-        message: "Informe seu e-mail.",
-      };
-    }
-
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email: normalizedEmail,
-      options: {
-        emailRedirectTo: PUBLIC_APP_URL,
-      },
-    });
-
-    if (error) {
-      return {
-        ok: false,
-        message: error.message,
-      };
-    }
-
+const handleResendConfirmation = async (email) => {
+  if (!supabase) {
     return {
-      ok: true,
+      ok: false,
       message:
-        "Solicitação enviada! Verifique sua caixa de entrada e a pasta de spam.",
+        "Serviço de autenticação indisponível. Tente novamente mais tarde.",
     };
+  }
+
+  const normalizedEmail = String(email || "")
+    .trim()
+    .toLowerCase();
+
+  if (!normalizedEmail) {
+    return {
+      ok: false,
+      message: "Informe seu e-mail.",
+    };
+  }
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: normalizedEmail,
+    options: {
+      emailRedirectTo: PUBLIC_APP_URL,
+    },
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: error.message,
+    };
+  }
+
+  return {
+    ok: true,
+    message:
+      "Solicitação enviada! Verifique sua caixa de entrada e a pasta de spam.",
   };
+};
+
 
   // ==========================================================
   // LOGOUT
   // ==========================================================
 
-  const handleLogout = async () => {
+const handleLogout = async () => {
+  if (supabase) {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
       console.error("Erro ao sair:", error);
       return;
     }
+  }
 
-    setCurrentUser(null);
-    setPatientRecord(null);
-    setShowPatientSetup(false);
-    setSelectedPatientId(null);
-    setPage("dashboard");
-    setSidebarOpen(false);
-  };
+  setCurrentUser(null);
+  setPatientRecord(null);
+  setShowPatientSetup(false);
+  setSelectedPatientId(null);
+  setPatients([]);
+  setPage("dashboard");
+  setSidebarOpen(false);
+};
 
   // ==========================================================
   // SELEÇÃO DE PACIENTES
