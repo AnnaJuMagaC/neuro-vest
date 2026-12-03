@@ -1,15 +1,16 @@
+
 const FEATURE_KEYS_BY_PAGE = {
-  dashboard: ["overview", "dashboard"],
-  cardio: ["cardioMonitoring", "cardio"],
-  neural: ["neuralMonitoring", "neural"],
-  risco: ["vascularRisk", "risk"],
-  historico: ["history", "historico"],
-  dispositivos: ["devices", "deviceStatus"],
-  paciente: ["clinicalInfo", "patientInfo"],
-  diario: ["digitalDiary", "diary"],
-  chatPaciente: ["chat", "messages"],
-  chatAdmin: ["chat", "messages"],
-  contatos: ["chat", "messages"],
+  dashboard: ["patient_info"],
+  cardio: ["monitoring"],
+  neural: ["monitoring"],
+  risco: ["risk_assessments"],
+  historico: ["measurements"],
+  dispositivos: ["devices"],
+  paciente: ["patient_info"],
+  diario: ["diary"],
+  chatPaciente: ["chat"],
+  chatAdmin: ["chat"],
+  contatos: ["chat"],
 };
 
 function normalizePermissions(rawPermissions) {
@@ -50,6 +51,7 @@ function canAccessPageByPermissions(page, rawPermissions) {
   }
 
   const normalizedPermissions = normalizePermissions(rawPermissions);
+
   return hasAnyPermission(normalizedPermissions, requiredKeys);
 }
 
