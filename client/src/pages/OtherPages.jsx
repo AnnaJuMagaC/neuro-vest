@@ -10,7 +10,6 @@ import {
   Tooltip,
 } from "recharts";
 import { fakeHistorico, fakeDevices, postComando } from "../api";
-
 function RiscoPage() {
   const fatores = [
     {
@@ -56,13 +55,11 @@ function RiscoPage() {
       status: "normal",
     },
   ];
-
   const pieData = [
     { name: "Vascular", value: 41, color: "var(--accent-orange)" },
     { name: "Cerebral", value: 38, color: "var(--accent-purple)" },
     { name: "Cardíaco", value: 35, color: "var(--accent-blue)" },
   ];
-
   const recomendacoes = [
     {
       prioridade: "URGENTE",
@@ -90,7 +87,6 @@ function RiscoPage() {
       cor: "var(--accent-green)",
     },
   ];
-
   return (
     <div>
       <div className="row g-3 mb-4">
@@ -150,7 +146,6 @@ function RiscoPage() {
             </div>
           </div>
         </div>
-
         {/* Distribuição */}
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
@@ -183,7 +178,6 @@ function RiscoPage() {
             </div>
           </div>
         </div>
-
         {/* Fatores */}
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
@@ -221,7 +215,6 @@ function RiscoPage() {
           </div>
         </div>
       </div>
-
       {/* Recomendações */}
       <div className="section-header">Recomendações do Sistema de IA</div>
       <div className="row g-3">
@@ -255,7 +248,6 @@ function RiscoPage() {
           </div>
         ))}
       </div>
-
       <div
         className="card-dark mt-4"
         style={{ background: "#001a0a", border: "1px solid #00e67622" }}
@@ -278,7 +270,6 @@ function RiscoPage() {
     </div>
   );
 }
-
 // ===== HISTÓRICO =====
 function HistoricoPage() {
   const statusMap = {
@@ -286,7 +277,6 @@ function HistoricoPage() {
     warning: { label: "Atenção", cls: "tag-orange" },
     danger: { label: "Crítico", cls: "tag-red" },
   };
-
   return (
     <div>
       <div className="card-dark mb-4">
@@ -421,7 +411,6 @@ function HistoricoPage() {
     </div>
   );
 }
-
 // ===== DISPOSITIVOS =====
 function DispositivosPage() {
   const resumo = [
@@ -455,12 +444,10 @@ function DispositivosPage() {
       note: "Conexão estável na simulação",
     },
   ];
-
   const handleComando = async (id, cmd) => {
     await postComando(id, cmd);
     alert(`Comando "${cmd}" enviado para ${id}`);
   };
-
   return (
     <div>
       <div
@@ -486,7 +473,6 @@ function DispositivosPage() {
           </div>
         </div>
       </div>
-
       <div className="row g-3 mb-4">
         {resumo.map((item) => (
           <div className="col-12 col-md-4" key={item.label}>
@@ -512,31 +498,14 @@ function DispositivosPage() {
                       color: "var(--text-secondary)",
                     }}
                   >
-                    {item.note}
+                                      {item.note}
                   </div>
-                </div>
-                <div
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: 12,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: `linear-gradient(135deg, ${item.color}33, ${item.color}14)`,
-                    color: item.color,
-                    fontSize: 20,
-                    flex: "0 0 auto",
-                  }}
-                >
-                  <i className={`bi ${item.icon}`}></i>
                 </div>
               </div>
             </div>
           </div>
         ))}
       </div>
-
       <div className="row g-4">
         {fakeDevices.map((d) => (
           <div className="col-12 col-md-6" key={d.id}>
@@ -558,7 +527,6 @@ function DispositivosPage() {
                   <span className="device-dot on me-1"></span>ATIVO
                 </span>
               </div>
-
               <div className="row g-3 mb-3">
                 <div className="col-12 col-xl-4">
                   <div
@@ -648,71 +616,6 @@ function DispositivosPage() {
                   </div>
                 </div>
               </div>
-
-              <div className="row g-2 mb-3">
-                <div className="col-6">
-                  <div
-                    style={{
-                      background: "var(--bg-panel)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                    }}
-                  >
-                    <div className="metric-label">Bateria</div>
-                    <div
-                      style={{
-                        fontSize: 22,
-                        fontFamily: "var(--font-mono)",
-                        color:
-                          d.bateria > 30
-                            ? "var(--accent-green)"
-                            : "var(--accent-red)",
-                      }}
-                    >
-                      {d.bateria}%
-                    </div>
-                    <div className="risk-bar mt-1">
-                      <div
-                        className="risk-fill"
-                        style={{
-                          width: `${d.bateria}%`,
-                          background: "var(--accent-green)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="col-6">
-                  <div
-                    style={{
-                      background: "var(--bg-panel)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                    }}
-                  >
-                    <div className="metric-label">Sinal</div>
-                    <div
-                      style={{
-                        fontSize: 22,
-                        fontFamily: "var(--font-mono)",
-                        color: "var(--accent-blue)",
-                      }}
-                    >
-                      {d.sinal}%
-                    </div>
-                    <div className="risk-bar mt-1">
-                      <div
-                        className="risk-fill"
-                        style={{
-                          width: `${d.sinal}%`,
-                          background: "var(--accent-blue)",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               <div className="mb-3">
                 <div className="metric-label mb-2">Sensores Ativos</div>
                 <div className="d-flex flex-wrap gap-2">
@@ -723,7 +626,6 @@ function DispositivosPage() {
                   ))}
                 </div>
               </div>
-
               <div className="d-flex gap-2 flex-wrap">
                 <button
                   className="btn-neuro"
@@ -848,15 +750,36 @@ function ClientesPage({
   selectedPatientId,
   onSelectPatient,
   onAddPatient,
+  title = "Meus Pacientes",
+  description = "Selecione um paciente para visualizar os dados autorizados.",
+  listTitle = "Pacientes autorizados",
+  isLoading = false,
+  emptyMessage = "Nenhum paciente autorizado no momento.",
+  enableRegister = false,
+  registerTitle = "Cadastrar novo cliente",
+  searchPlaceholder = "Pesquisar paciente por nome",
 }) {
   const [novoNome, setNovoNome] = useState("");
   const [novaIdade, setNovaIdade] = useState("");
+  const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  const filteredPatients = patients.filter((entry) =>
+    String(entry?.nome || "")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  );
 
   const handleCadastro = (e) => {
     e.preventDefault();
+
+    if (typeof onAddPatient !== "function") {
+      return;
+    }
+
     const result = onAddPatient({ nome: novoNome, idade: novaIdade });
     setFeedback(result.message);
+
     if (result.ok) {
       setNovoNome("");
       setNovaIdade("");
@@ -868,10 +791,9 @@ function ClientesPage({
       <div className="card-dark mb-4">
         <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
           <div>
-            <div className="section-header mb-2">Pacientes do médico</div>
+            <div className="section-header mb-2">{title}</div>
             <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
-              Selecione um cliente para abrir o monitoramento ou cadastre um
-              novo paciente.
+              {description}
             </div>
           </div>
           <div className="tag tag-blue">Total: {patients.length}</div>
@@ -881,9 +803,32 @@ function ClientesPage({
       <div className="row g-4">
         <div className="col-12 col-lg-7">
           <div className="card-dark h-100">
-            <div className="section-header">Meus clientes</div>
+            <div className="section-header">{listTitle}</div>
+
+            <input
+              type="search"
+              className="support-input mb-3"
+              placeholder={searchPlaceholder}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Pesquisar paciente por nome"
+            />
+
             <div className="contact-list">
-              {patients.map((entry) => (
+              {isLoading && (
+                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                  Carregando pacientes autorizados...
+                </div>
+              )}
+
+              {!isLoading && filteredPatients.length === 0 && (
+                <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+                  {emptyMessage}
+                </div>
+              )}
+
+              {!isLoading &&
+                filteredPatients.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
@@ -899,7 +844,9 @@ function ClientesPage({
                     className="contact-item-status"
                     style={{ color: "var(--accent-cyan)" }}
                   >
-                    Clique para abrir monitoramento
+                    {selectedPatientId === entry.id
+                      ? "Paciente selecionado"
+                      : "Clique para abrir monitoramento"}
                   </div>
                 </button>
               ))}
@@ -907,9 +854,10 @@ function ClientesPage({
           </div>
         </div>
 
-        <div className="col-12 col-lg-5">
+        {enableRegister && (
+          <div className="col-12 col-lg-5">
           <div className="card-dark h-100">
-            <div className="section-header">Cadastrar novo cliente</div>
+            <div className="section-header">{registerTitle}</div>
             <form
               className="d-flex flex-column gap-2"
               onSubmit={handleCadastro}
@@ -948,7 +896,8 @@ function ClientesPage({
               </div>
             )}
           </div>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -963,7 +912,7 @@ function ChatAccessPage({
   unreadCount = 0,
 }) {
   const isPatient = authRole === "patient";
-  const isAdmin = authRole === "admin";
+  const isAdmin = authRole === "doctor" || authRole === "admin";
   const unreadLabel = isAdmin ? "paciente" : "médico";
 
   return (
@@ -1033,7 +982,6 @@ function ChatAccessPage({
                 <span className="tag tag-blue">Enviar mensagens</span>
                 <span className="tag tag-green">Acompanhar retorno</span>
               </div>
-
               <button
                 type="button"
                 className="btn-neuro mt-auto"
@@ -1066,7 +1014,6 @@ function ChatAccessPage({
                 <span className="tag tag-purple">Responder pacientes</span>
                 <span className="tag tag-orange">Painel clínico</span>
               </div>
-
               <button
                 type="button"
                 className="btn-neuro mt-auto"
@@ -1097,7 +1044,7 @@ function ChatAccessPage({
     </div>
   );
 }
-
+// ===== CHAT DO PACIENTE =====
 function PacienteChatPage({
   patient,
   setPage,
@@ -1108,6 +1055,7 @@ function PacienteChatPage({
   directMode = false,
 }) {
   const [mensagem, setMensagem] = useState("");
+
   const mensagensVisiveis =
     chat.length > 0
       ? chat
@@ -1121,11 +1069,13 @@ function PacienteChatPage({
 
   const enviarMensagem = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo) return;
 
     if (typeof onSendMessage === "function") {
       onSendMessage(conteudo);
     }
+
     setMensagem("");
   };
 
@@ -1140,10 +1090,12 @@ function PacienteChatPage({
               médico.
             </div>
           </div>
+
           <div className="d-flex gap-2 flex-wrap">
             <span className="tag tag-blue">
               Paciente: {patient?.nome || "Não identificado"}
             </span>
+
             {!directMode && (
               <button
                 type="button"
@@ -1153,6 +1105,7 @@ function PacienteChatPage({
                 Voltar ao Portal
               </button>
             )}
+
             <button type="button" className="btn-neuro" onClick={onLogout}>
               Logout
             </button>
@@ -1166,9 +1119,11 @@ function PacienteChatPage({
         <div className="support-chat-window">
           {mensagensVisiveis.map((item) => {
             const isOwnMessage = item.sender === "patient";
+
             const senderTitle = isOwnMessage
               ? currentUserName || "Você"
               : item.senderName || "Médico/Admin";
+
             return (
               <div
                 key={item.id}
@@ -1199,6 +1154,7 @@ function PacienteChatPage({
             value={mensagem}
             onChange={(e) => setMensagem(e.target.value)}
           />
+
           <button type="submit" className="btn-neuro">
             Enviar
           </button>
@@ -1208,6 +1164,7 @@ function PacienteChatPage({
   );
 }
 
+// ===== CHAT DO MÉDICO/ADMIN =====
 function AdminChatPage({
   patient,
   patients = [],
@@ -1224,6 +1181,7 @@ function AdminChatPage({
   directMode = false,
 }) {
   const [mensagem, setMensagem] = useState("");
+
   const mensagensVisiveis =
     chat.length > 0
       ? chat
@@ -1237,22 +1195,28 @@ function AdminChatPage({
 
   const enviarResposta = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo || !patient) return;
 
     if (typeof onSendMessage === "function") {
       onSendMessage(conteudo);
     }
+
     setMensagem("");
   };
 
   const getPreview = (patientId) => {
     const thread = threads[patientId] || [];
     const last = thread[thread.length - 1];
+
     if (!last) return "Sem mensagens ainda";
+
     const sender =
       last.senderName || (last.sender === "admin" ? "Médico" : "Paciente");
+
     const text = String(last.text || "");
     const clipped = text.length > 40 ? `${text.slice(0, 40)}...` : text;
+
     return `${sender}: ${clipped}`;
   };
 
@@ -1266,10 +1230,12 @@ function AdminChatPage({
               Conversas dos pacientes em um único painel.
             </div>
           </div>
+
           <div className="d-flex gap-2 flex-wrap">
             <span className="tag tag-purple">
               Paciente ativo: {patient?.nome || "Selecione um paciente"}
             </span>
+
             {!directMode && (
               <button
                 type="button"
@@ -1279,6 +1245,7 @@ function AdminChatPage({
                 Voltar ao Portal
               </button>
             )}
+
             <button type="button" className="btn-neuro" onClick={onLogout}>
               Logout
             </button>
@@ -1290,6 +1257,7 @@ function AdminChatPage({
         <div className="col-12 col-lg-4">
           <div className="card-dark h-100">
             <div className="section-header">Pacientes</div>
+
             <div className="contact-list">
               {patients.length === 0 && (
                 <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
@@ -1299,6 +1267,7 @@ function AdminChatPage({
 
               {patients.map((entry) => {
                 const unread = unreadByPatient[entry.id]?.admin || 0;
+
                 return (
                   <div key={entry.id} className="contact-item-row">
                     <button
@@ -1314,6 +1283,7 @@ function AdminChatPage({
                             {getPreview(entry.id)}
                           </div>
                         </div>
+
                         {unread > 0 && (
                           <span className="contact-unread-badge">
                             {unread > 99 ? "99+" : unread}
@@ -1351,9 +1321,11 @@ function AdminChatPage({
                 <div className="support-chat-window">
                   {mensagensVisiveis.map((item) => {
                     const isOwnMessage = item.sender === "admin";
+
                     const senderTitle = isOwnMessage
                       ? currentUserName || "Você"
                       : item.senderName || patient?.nome || "Paciente";
+
                     return (
                       <div
                         key={item.id}
@@ -1365,6 +1337,7 @@ function AdminChatPage({
                           <div className="support-chat-sender">
                             {senderTitle}
                           </div>
+
                           {item.text}
                         </div>
                       </div>
@@ -1386,6 +1359,7 @@ function AdminChatPage({
                     value={mensagem}
                     onChange={(e) => setMensagem(e.target.value)}
                   />
+
                   <button type="submit" className="btn-neuro">
                     Responder
                   </button>
@@ -1399,6 +1373,7 @@ function AdminChatPage({
   );
 }
 
+// ===== RESPOSTAS DA IA =====
 function getAssistantReply(message) {
   const texto = message.toLowerCase();
 
@@ -1433,6 +1408,7 @@ function getAssistantReply(message) {
 // ===== IA DE SUPORTE =====
 function IAsuportePage() {
   const [mensagem, setMensagem] = useState("");
+
   const [chat, setChat] = useState([
     {
       id: 1,
@@ -1458,14 +1434,21 @@ function IAsuportePage() {
 
   const enviarMensagem = (texto) => {
     const conteudo = texto.trim();
+
     if (!conteudo) return;
 
     const idBase = Date.now();
+
     setChat((prev) => [
       ...prev,
       { id: `${idBase}-u`, sender: "user", text: conteudo },
-      { id: `${idBase}-ia`, sender: "ia", text: getAssistantReply(conteudo) },
+      {
+        id: `${idBase}-ia`,
+        sender: "ia",
+        text: getAssistantReply(conteudo),
+      },
     ]);
+
     setMensagem("");
   };
 
@@ -1475,11 +1458,13 @@ function IAsuportePage() {
         <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
           <div>
             <div className="section-header mb-2">IA de suporte</div>
+
             <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
               Conversa de apoio emocional inicial e orientação para próximos
               passos.
             </div>
           </div>
+
           <div className="tag tag-orange" style={{ alignSelf: "flex-start" }}>
             Não substitui atendimento profissional
           </div>
@@ -1490,6 +1475,7 @@ function IAsuportePage() {
         <div className="col-12 col-lg-8">
           <div className="card-dark h-100">
             <div className="section-header">Conversa com IA</div>
+
             <div className="support-chat-window">
               {chat.map((item) => (
                 <div
@@ -1530,6 +1516,7 @@ function IAsuportePage() {
                 value={mensagem}
                 onChange={(e) => setMensagem(e.target.value)}
               />
+
               <button type="submit" className="btn-neuro">
                 Enviar
               </button>
@@ -1540,6 +1527,7 @@ function IAsuportePage() {
         <div className="col-12 col-lg-4">
           <div className="card-dark">
             <div className="section-header">Limites e segurança</div>
+
             <div
               style={{
                 fontSize: 13,
@@ -1558,6 +1546,230 @@ function IAsuportePage() {
   );
 }
 
+// ===== PAINEL AUTORIZADO (CUIDADOR/FAMILIAR) =====
+function AuthorizedPatientOverviewPage({
+  patient,
+  permissions = {},
+  authRole,
+  onNavigate,
+}) {
+  const isFamily = authRole === "family";
+
+  const modules = [
+    {
+      id: "cardio",
+      label: "Monitoramento cardíaco",
+      permissionKey: "cardioMonitoring",
+      availableFor: ["caregiver"],
+    },
+    {
+      id: "neural",
+      label: "Monitoramento neural",
+      permissionKey: "neuralMonitoring",
+      availableFor: ["caregiver"],
+    },
+    {
+      id: "risco",
+      label: "Risco vascular",
+      permissionKey: "vascularRisk",
+      availableFor: ["doctor", "admin"],
+    },
+    {
+      id: "historico",
+      label: "Histórico",
+      permissionKey: "history",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "dispositivos",
+      label: "Dispositivos",
+      permissionKey: "devices",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "paciente",
+      label: "Informações clínicas",
+      permissionKey: "clinicalInfo",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+    {
+      id: "diario",
+      label: "Diário digital",
+      permissionKey: "digitalDiary",
+      availableFor: ["doctor", "caregiver", "family", "admin"],
+    },
+  ];
+
+  const visibleModules = modules.filter((module) =>
+    module.availableFor.includes(authRole)
+  );
+
+  return (
+    <div>
+      <div className="card-dark mb-4">
+        <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+          <div>
+            <div className="section-header mb-2">
+              {isFamily
+                ? "Painel do familiar"
+                : "Painel do cuidador"}
+            </div>
+
+            <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              Visualize apenas os módulos autorizados para o paciente
+              selecionado.
+            </div>
+          </div>
+
+          <div className="tag tag-blue" style={{ alignSelf: "flex-start" }}>
+            Paciente: {patient?.nome || "Não identificado"}
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-3 mb-4">
+        <div className="col-12 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Nome</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.nome || "Não informado"}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-6 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Idade</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.idade || "-"}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-6 col-md-4">
+          <div className="card-dark h-100">
+            <div className="section-header">Sexo</div>
+            <div style={{ fontSize: 15, color: "var(--text-primary)" }}>
+              {patient?.sexo || "Não informado"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-3">
+        {visibleModules.map((module) => {
+          const isAuthorized = permissions[module.permissionKey] === true;
+
+          return (
+            <div className="col-12 col-md-6 col-xl-4" key={module.id}>
+              <div
+                className="card-dark h-100 d-flex flex-column"
+                style={{
+                  borderLeft: isAuthorized
+                    ? "3px solid var(--accent-cyan)"
+                    : "3px solid var(--border)",
+                }}
+              >
+                <div className="section-header">{module.label}</div>
+
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: isAuthorized
+                      ? "var(--text-primary)"
+                      : "var(--text-muted)",
+                  }}
+                >
+                  {isAuthorized
+                    ? "Acesso autorizado para este paciente."
+                    : "Sem autorização para este paciente."}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-neuro mt-3"
+                  onClick={() => onNavigate?.(module.id)}
+                  disabled={!isAuthorized}
+                >
+                  Abrir módulo
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ===== DIÁRIO DIGITAL =====
+function DigitalDiaryPage({ patient }) {
+  const entries = Array.isArray(patient?.digitalDiaryEntries)
+    ? patient.digitalDiaryEntries
+    : [];
+
+  return (
+    <div>
+      <div className="card-dark mb-4">
+        <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+          <div>
+            <div className="section-header mb-2">Diário Digital</div>
+
+            <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              Registros autorizados do paciente selecionado.
+            </div>
+          </div>
+
+          <div className="tag tag-blue" style={{ alignSelf: "flex-start" }}>
+            Paciente: {patient?.nome || "Não identificado"}
+          </div>
+        </div>
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="card-dark" role="status">
+          <div className="section-header mb-2">Sem registros</div>
+
+          <div style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+            Nenhum registro de diário foi disponibilizado para esta conta até o
+            momento.
+          </div>
+        </div>
+      ) : (
+        <div className="row g-3">
+          {entries.map((entry) => (
+            <div className="col-12" key={entry.id || entry.date}>
+              <div className="card-dark">
+                <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                  <div className="section-header mb-0">
+                    {entry.title || "Registro"}
+                  </div>
+
+                  <span className="tag tag-blue">
+                    {entry.date || "Data não informada"}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 10,
+                    fontSize: 14,
+                    color: "var(--text-secondary)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {entry.content || "Sem conteúdo informado."}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ===== EXPORTAÇÕES =====
 export {
   ClientesPage,
   RiscoPage,
@@ -1568,4 +1780,6 @@ export {
   PacienteChatPage,
   AdminChatPage,
   IAsuportePage,
+  AuthorizedPatientOverviewPage,
+  DigitalDiaryPage,
 };

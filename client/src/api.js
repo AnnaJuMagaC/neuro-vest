@@ -1,13 +1,30 @@
-import { hasSupabaseConfig, supabase } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 
 // ============================================================
-// api.js — camada de dados com fallback local
-// Usa Supabase quando a configuração estiver disponível.
+// NEUROVEST — API E PERSISTÊNCIA
+// Autenticação: SUPABASE
+// Demais funcionalidades: SIMULAÇÃO TEMPORÁRIA
+// ============================================================
+
+export const BASE_URL = "https://localhost:7001/api";
+
+// ============================================================
+// CHAVES DE ARMAZENAMENTO
+// ============================================================
+
+const STORAGE_KEYS = {
+  DIARY: "neurovest_diary_v1",
+  DIETARY: "neurovest_dietary_v1",
+  EXPORT_LOGS: "neurovest_export_logs_v1",
+};
+
+// ============================================================
+// DADOS SIMULADOS
 // ============================================================
 
 export const fakePatient = {
   id: "P-00142",
-  nome: "João Carlos Medeiros",
+  nome: "Paciente de demonstração",
   idade: 58,
   sexo: "Masculino",
   peso: 84,
@@ -18,7 +35,6 @@ export const fakePatient = {
 };
 
 export const fakeVitals = {
-  // Colete Biomédico
   freqCardiaca: 78,
   pressaoSistolica: 138,
   pressaoDiastolica: 88,
@@ -26,8 +42,6 @@ export const fakeVitals = {
   tempCorporal: 36.8,
   freqRespiratoria: 16,
   ecgAmplitude: 1.2,
-
-  // Faixa Cerebral
   eegDelta: 22,
   eegTheta: 18,
   eegAlpha: 35,
@@ -35,12 +49,9 @@ export const fakeVitals = {
   eegGamma: 8,
   fluxoCerebral: 62,
   oxigenacaoCerebral: 68,
-
-  // IA
   indiceRiscoVascular: 41,
   indiceRiscoCerebral: 38,
   indiceRiscoGeral: 39,
-
   ultimaAtualizacao: new Date().toISOString(),
 };
 
@@ -125,6 +136,10 @@ export const fakeHistorico = [
   },
 ];
 
+// ============================================================
+// GRÁFICOS SIMULADOS
+// ============================================================
+
 export const fakeChartFC = Array.from({ length: 30 }, (_, i) => ({
   t: i,
   valor: 70 + Math.round(Math.sin(i * 0.5) * 8 + Math.random() * 6),
@@ -132,8 +147,12 @@ export const fakeChartFC = Array.from({ length: 30 }, (_, i) => ({
 
 export const fakeChartPA = Array.from({ length: 20 }, (_, i) => ({
   t: i * 3,
-  sistolica: 130 + Math.round(Math.sin(i * 0.4) * 10 + Math.random() * 5),
-  diastolica: 82 + Math.round(Math.cos(i * 0.4) * 6 + Math.random() * 4),
+  sistolica:
+    130 +
+    Math.round(Math.sin(i * 0.4) * 10 + Math.random() * 5),
+  diastolica:
+    82 +
+    Math.round(Math.cos(i * 0.4) * 6 + Math.random() * 4),
 }));
 
 export const fakeChartEEG = Array.from({ length: 30 }, (_, i) => ({
@@ -164,272 +183,387 @@ export const fakeDevices = [
   },
 ];
 
-function formatTime(value) {
-  if (!value) return "--:--";
-  return new Date(value).toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export const fakeProfessionals = [
+  {
+    id: "PR-01",
+    nome: "Dra. Camila Rocha",
+    especialidade: "Psicóloga",
+    modalidade: "Domiciliar e Fixo",
+    regiao: "Centro / Próximo",
+    contato: "(14) 99999-0001",
+  },
+  {
+    id: "PR-02",
+    nome: "Dr. Rafael Mendes",
+    especialidade: "Fisioterapeuta",
+    modalidade: "Domiciliar",
+    regiao: "Jardins / Próximo",
+    contato: "(14) 99999-0002",
+  },
+  {
+    id: "PR-03",
+    nome: "Dra. Beatriz Silva",
+    especialidade: "Nutricionista",
+    modalidade: "Fixo",
+    regiao: "Clínica Central",
+    contato: "(14) 99999-0003",
+  },
+];
+
+// ============================================================
+// FUNÇÕES INTERNAS DE ARMAZENAMENTO
+// ============================================================
+
+function readStorage(key, fallback) {
+  if (typeof window === "undefined") {
+    return fallback;
+  }
+
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-function formatDateTime(value) {
-  if (!value) return new Date().toISOString();
-  return new Date(value).toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function writeStorage(key, value) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error("Erro ao salvar dados:", error);
+  }
 }
 
-function normalizePatientProfile(profile, login, conditions = []) {
-  return {
-    id: profile?.id || login?.id || fakePatient.id,
-    nome:
-      profile?.nome_completo || login?.email?.split("@")[0] || fakePatient.nome,
-    idade: profile?.idade ?? fakePatient.idade,
-    sexo: profile?.sexo || fakePatient.sexo,
-    peso: profile?.peso_kg || fakePatient.peso,
-    altura: profile?.altura_cm || fakePatient.altura,
-    condicoes: conditions.length ? conditions : fakePatient.condicoes,
-    medico: fakePatient.medico,
-    ultimaSessao:
-      profile?.created_at || login?.data_criacao || fakePatient.ultimaSessao,
-  };
+// ============================================================
+// COMPATIBILIDADE COM AUTENTICAÇÃO ANTIGA
+// A sessão real é gerenciada pelo Supabase.
+// ============================================================
+
+export function getStoredUsers() {
+  return [];
 }
 
-function mapTelemetriaToVitals(session, analysis) {
-  if (!session) {
-    return { ...fakeVitals, ultimaAtualizacao: new Date().toISOString() };
+export function getSessionUser() {
+  return null;
+}
+
+export function setSessionUser() {
+  // O Supabase gerencia a persistência da sessão.
+}
+
+// ============================================================
+// PERFIL DO USUÁRIO AUTENTICADO
+// ============================================================
+
+export async function getAuthenticatedProfile(authUser) {
+  if (!authUser) {
+    return null;
+  }
+
+  if (!supabase) {
+    throw new Error("O Supabase não está configurado.");
+  }
+
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", authUser.id)
+    .single();
+
+  if (error) {
+    console.error("Erro ao buscar perfil:", error);
+    throw new Error("Não foi possível carregar seu perfil.");
   }
 
   return {
-    freqCardiaca: session.fc_bpm ?? fakeVitals.freqCardiaca,
-    pressaoSistolica: session.pa_sistolica ?? fakeVitals.pressaoSistolica,
-    pressaoDiastolica: session.pa_diastolica ?? fakeVitals.pressaoDiastolica,
-    spo2: session.spo2 ?? fakeVitals.spo2,
-    tempCorporal: fakeVitals.tempCorporal,
-    freqRespiratoria: fakeVitals.freqRespiratoria,
-    ecgAmplitude: session.amplitude_ecg ?? fakeVitals.ecgAmplitude,
-    eegDelta: analysis?.delta ?? fakeVitals.eegDelta,
-    eegTheta: analysis?.theta ?? fakeVitals.eegTheta,
-    eegAlpha: analysis?.alpha ?? fakeVitals.eegAlpha,
-    eegBeta: analysis?.beta ?? fakeVitals.eegBeta,
-    eegGamma: analysis?.gamma ?? fakeVitals.eegGamma,
-    fluxoCerebral: session.fluxo_cerebral ?? fakeVitals.fluxoCerebral,
-    oxigenacaoCerebral:
-      session.oxig_cerebral_fnirs ?? fakeVitals.oxigenacaoCerebral,
-    indiceRiscoVascular:
-      analysis?.risco_vascular ?? fakeVitals.indiceRiscoVascular,
-    indiceRiscoCerebral:
-      analysis?.risco_cerebral ?? fakeVitals.indiceRiscoCerebral,
-    indiceRiscoGeral: analysis?.score_geral ?? fakeVitals.indiceRiscoGeral,
-    ultimaAtualizacao: session.data_hora || new Date().toISOString(),
+    id: authUser.id,
+    name:
+      profile.name ||
+      profile.full_name ||
+      authUser.user_metadata?.name ||
+      authUser.email?.split("@")[0] ||
+      "Usuário",
+    email: authUser.email,
+    role: profile.role || authUser.user_metadata?.role || "patient",
   };
 }
 
-async function canUseSupabaseData() {
-  if (!hasSupabaseConfig || !supabase) return false;
+// ============================================================
+// LOGIN
+// ============================================================
 
-  const { data, error } = await supabase.auth.getSession();
-  return !error && Boolean(data?.session?.access_token);
+export async function authLogin({ email, password } = {}) {
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const cleanPassword = String(password || "");
+
+  if (!cleanEmail || !cleanPassword) {
+    return {
+      ok: false,
+      message: "Preencha e-mail e senha.",
+    };
+  }
+
+  if (!supabase) {
+    return {
+      ok: false,
+      message: "O Supabase não está configurado.",
+    };
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password: cleanPassword,
+  });
+
+  if (error) {
+    console.error("Erro no login:", error);
+    return {
+      ok: false,
+      message: "E-mail ou senha inválidos.",
+    };
+  }
+
+  try {
+    const user = await getAuthenticatedProfile(data.user);
+
+    return {
+      ok: true,
+      user,
+      message: `Bem-vindo(a), ${user.name}!`,
+    };
+  } catch (profileError) {
+    await supabase.auth.signOut();
+
+    return {
+      ok: false,
+      message: profileError.message,
+    };
+  }
 }
+
+// ============================================================
+// CADASTRO DE PACIENTE — COMPATIBILIDADE
+// O fluxo atual de cadastro é controlado pelo App.jsx.
+// ============================================================
+
+export async function authRegister(payload = {}) {
+  const name = String(payload.name || "").trim();
+  const email = String(payload.email || "").trim().toLowerCase();
+  const password = String(payload.password || "");
+
+  if (!name || !email || !password) {
+    return {
+      ok: false,
+      message: "Preencha nome, e-mail e senha.",
+    };
+  }
+
+  if (password.length < 6) {
+    return {
+      ok: false,
+      message: "A senha deve ter pelo menos 6 caracteres.",
+    };
+  }
+
+  if (payload.role && payload.role !== "patient") {
+    return {
+      ok: false,
+      message: "Utilize o fluxo atual de cadastro do NeuroVest.",
+    };
+  }
+
+  if (!supabase) {
+    return {
+      ok: false,
+      message: "O Supabase não está configurado.",
+    };
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        name,
+        role: "patient",
+      },
+    },
+  });
+
+  if (error) {
+    console.error("Erro no cadastro:", error);
+    return {
+      ok: false,
+      message: error.message,
+    };
+  }
+
+  if (!data.session) {
+    return {
+      ok: true,
+      requiresConfirmation: true,
+      message:
+        "Cadastro realizado! Verifique seu e-mail para confirmar sua conta antes de entrar.",
+    };
+  }
+
+  try {
+    const user = await getAuthenticatedProfile(data.user);
+
+    return {
+      ok: true,
+      user,
+      message: "Cadastro realizado com sucesso!",
+    };
+  } catch (profileError) {
+    return {
+      ok: false,
+      message: profileError.message,
+    };
+  }
+}
+
+// ============================================================
+// LOGOUT
+// ============================================================
+
+export async function authLogout() {
+  if (!supabase) {
+    throw new Error("O Supabase não está configurado.");
+  }
+
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    console.error("Erro ao sair:", error);
+    throw new Error("Não foi possível encerrar a sessão.");
+  }
+
+  return { ok: true };
+}
+
+// ============================================================
+// DIÁRIO DIGITAL
+// ============================================================
+
+export function getDiaryEntries() {
+  return readStorage(STORAGE_KEYS.DIARY, {});
+}
+
+export function saveDiaryEntry(dateKey, entry) {
+  const current = getDiaryEntries();
+
+  const updated = {
+    ...current,
+    [dateKey]: {
+      ...(current[dateKey] || {}),
+      ...entry,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+
+  writeStorage(STORAGE_KEYS.DIARY, updated);
+
+  return updated[dateKey];
+}
+
+// ============================================================
+// CARDÁPIO E RESTRIÇÕES
+// ============================================================
+
+export function getDietaryState() {
+  return readStorage(STORAGE_KEYS.DIETARY, {
+    restrictions: [
+      "Baixo sódio",
+      "Sem excesso de gordura saturada",
+    ],
+    questionnaire: {
+      preferences: "Frutas, vegetais, peixes grelhados e aveia",
+      clinicalNotes:
+        "Controle de pressão arterial e prevenção vascular",
+    },
+    menu: [],
+  });
+}
+
+export function saveDietaryState(dietaryData) {
+  writeStorage(STORAGE_KEYS.DIETARY, dietaryData);
+  return dietaryData;
+}
+
+// ============================================================
+// AUDITORIA DE EXPORTAÇÕES
+// ============================================================
+
+export function registerExportLog(user, format = "CSV") {
+  const logs = readStorage(STORAGE_KEYS.EXPORT_LOGS, []);
+
+  const entry = {
+    id: `EXP-${Date.now()}`,
+    user: user?.name || "Usuário",
+    userId: user?.id || null,
+    role: user?.role || "desconhecido",
+    format,
+    timestamp: new Date().toISOString(),
+  };
+
+  writeStorage(STORAGE_KEYS.EXPORT_LOGS, [entry, ...logs]);
+
+  return entry;
+}
+
+export function getExportLogs() {
+  return readStorage(STORAGE_KEYS.EXPORT_LOGS, []);
+}
+
+// ============================================================
+// FUNÇÕES DE CONSULTA
+// MODO SIMULAÇÃO — NÃO SÃO DADOS BIOMÉTRICOS REAIS.
+// ============================================================
 
 export async function getPatient() {
-  if (await canUseSupabaseData()) {
-    try {
-      const { data: patientProfile } = await supabase
-        .from("perfilpaciente")
-        .select(
-          "id, login_id, nome_completo, idade, sexo, peso_kg, altura_cm, created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!patientProfile) return fakePatient;
-
-      const { data: loginRow } = await supabase
-        .from("login")
-        .select("id, email, data_criacao")
-        .eq("id", patientProfile.login_id)
-        .maybeSingle();
-
-      const { data: conditions } = await supabase
-        .from("condicaopreexistente")
-        .select("nome_condicao")
-        .eq("paciente_id", patientProfile.id)
-        .order("created_at", { ascending: false });
-
-      return normalizePatientProfile(
-        patientProfile,
-        loginRow,
-        (conditions || []).map((entry) => entry.nome_condicao),
-      );
-    } catch (error) {
-      console.warn(
-        "[API] Fallback local em getPatient:",
-        error?.message || error,
-      );
-    }
-  }
-
-  return Promise.resolve(fakePatient);
+  return fakePatient;
 }
 
 export async function getVitals() {
-  if (await canUseSupabaseData()) {
-    try {
-      const { data: sessions } = await supabase
-        .from("sessaotelemetria")
-        .select(
-          "id, login_id, paciente_id, data_hora, fc_bpm, pa_sistolica, pa_diastolica, spo2, amplitude_ecg, fluxo_cerebral, oxig_cerebral_fnirs",
-        )
-        .order("data_hora", { ascending: false })
-        .limit(1);
-
-      const session = sessions?.[0] || null;
-
-      let analysis = null;
-      if (session?.paciente_id) {
-        const { data } = await supabase
-          .from("analiseiaeriscos")
-          .select(
-            "score_geral, risco_vascular, risco_cerebral, delta, theta, alpha, beta, gamma",
-          )
-          .eq("paciente_id", session.paciente_id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        analysis = data;
-      }
-
-      return mapTelemetriaToVitals(session, analysis);
-    } catch (error) {
-      console.warn(
-        "[API] Fallback local em getVitals:",
-        error?.message || error,
-      );
-    }
-  }
-
-  return Promise.resolve({
+  return {
     ...fakeVitals,
     ultimaAtualizacao: new Date().toISOString(),
-  });
+  };
 }
 
 export async function getAlerts() {
-  if (await canUseSupabaseData()) {
-    try {
-      const { data } = await supabase
-        .from("alertasistema")
-        .select("id, data_hora, tipo_sensor, mensagem, criticidade, created_at")
-        .order("data_hora", { ascending: false })
-        .limit(10);
-
-      return (data || []).map((item) => ({
-        id: item.id,
-        tipo:
-          item.criticidade === "URGENTE"
-            ? "danger"
-            : item.criticidade === "ATENCAO"
-              ? "warning"
-              : "info",
-        mensagem: item.mensagem,
-        sensor: item.tipo_sensor,
-        hora: formatTime(item.data_hora || item.created_at),
-      }));
-    } catch (error) {
-      console.warn(
-        "[API] Fallback local em getAlerts:",
-        error?.message || error,
-      );
-    }
-  }
-
-  return Promise.resolve(fakeAlerts);
+  return fakeAlerts;
 }
 
 export async function getHistorico() {
-  if (await canUseSupabaseData()) {
-    try {
-      const { data } = await supabase
-        .from("sessaotelemetria")
-        .select(
-          "id, data_hora, fc_bpm, pa_sistolica, pa_diastolica, spo2, status_geral",
-        )
-        .order("data_hora", { ascending: false })
-        .limit(10);
-
-      return (data || []).map((item) => ({
-        data: formatDateTime(item.data_hora),
-        fc: item.fc_bpm,
-        paSis: item.pa_sistolica,
-        paDias: item.pa_diastolica,
-        spo2: item.spo2,
-        riscoGeral:
-          item.status_geral === "CRITICO"
-            ? 80
-            : item.status_geral === "ATENCAO"
-              ? 55
-              : 25,
-        status:
-          item.status_geral === "CRITICO"
-            ? "danger"
-            : item.status_geral === "ATENCAO"
-              ? "warning"
-              : "normal",
-      }));
-    } catch (error) {
-      console.warn(
-        "[API] Fallback local em getHistorico:",
-        error?.message || error,
-      );
-    }
-  }
-
-  return Promise.resolve(fakeHistorico);
+  return fakeHistorico;
 }
 
 export async function getDevices() {
-  if (await canUseSupabaseData()) {
-    try {
-      const { data } = await supabase
-        .from("dispositivo")
-        .select(
-          "id, nome_dispositivo, tipo, status_operacional, bateria_porcentagem, sinal_porcentagem",
-        )
-        .order("created_at", { ascending: false });
-
-      return (data || []).map((item) => ({
-        id: item.id,
-        nome: item.nome_dispositivo,
-        tipo: item.tipo === "NEURAL" ? "Neural" : "Vascular",
-        status: item.status_operacional?.toLowerCase() || "ativo",
-        bateria: item.bateria_porcentagem,
-        sinal: item.sinal_porcentagem,
-        sensores:
-          item.tipo === "NEURAL"
-            ? ["EEG", "fNIRS", "IMU"]
-            : ["ECG", "SpO₂", "PA", "Temp", "Resp"],
-      }));
-    } catch (error) {
-      console.warn(
-        "[API] Fallback local em getDevices:",
-        error?.message || error,
-      );
-    }
-  }
-
-  return Promise.resolve(fakeDevices);
+  return fakeDevices;
 }
 
+export async function getProfessionals() {
+  return fakeProfessionals;
+}
+
+// ============================================================
+// COMANDOS DE DISPOSITIVOS — SIMULAÇÃO
+// ============================================================
+
 export async function postComando(deviceId, comando) {
-  // TODO: return fetch(`${BASE_URL}/dispositivos/${deviceId}/comando`, {
-  //   method: 'POST', headers: {'Content-Type': 'application/json'},
-  //   body: JSON.stringify({ comando })
-  // }).then(r => r.json());
-  console.log(`[API] Comando enviado para ${deviceId}:`, comando);
-  return Promise.resolve({ ok: true });
+  console.log(`[SIMULAÇÃO] Comando para ${deviceId}:`, comando);
+
+  return {
+    ok: true,
+    simulated: true,
+    message:
+      "Comando simulado. Nenhum dispositivo real foi acionado.",
+  };
 }

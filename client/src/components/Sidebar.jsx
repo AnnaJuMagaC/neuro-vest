@@ -1,167 +1,284 @@
 import React from "react";
 
-const navItems = [
-  { icon: "bi-grid-1x2-fill", label: "Dashboard", page: "dashboard" },
-  { icon: "bi-heart-pulse-fill", label: "Monit. Cardíaco", page: "cardio" },
-  { icon: "bi-activity", label: "Monit. Neural", page: "neural" },
-  { icon: "bi-shield-exclamation", label: "Risco Vascular", page: "risco" },
-  { icon: "bi-clock-history", label: "Histórico", page: "historico" },
-  { icon: "bi-cpu", label: "Dispositivos", page: "dispositivos" },
-  { icon: "bi-person-lines-fill", label: "Paciente", page: "paciente" },
-  { icon: "bi-chat-dots-fill", label: "IA de Suporte", page: "suporte" },
-];
-
-export default function Sidebar({
+const Sidebar = ({
   currentPage,
   setPage,
   isOpen,
   onClose,
   authRole,
-  hasSelectedPatient,
-  themeMode,
-  resolvedTheme,
-  onChangeTheme,
-}) {
-  const hideMonitoring =
-    authRole === "admin" && (!hasSelectedPatient || currentPage === "clientes");
+}) => {
+  const isClinical =
+    authRole === "doctor" || authRole === "admin";
+
+  const isViewerRole = [
+    "doctor",
+    "caregiver",
+    "family",
+    "admin",
+  ].includes(authRole);
+
+  const isFamilyRole = authRole === "family";
+
+  const monitoringItems = [
+    {
+      id: "dashboard",
+      icon: "bi-grid-1x2-fill",
+      label: "Dashboard",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "cardio",
+      icon: "bi-heart-pulse-fill",
+      label: "Monit. Cardíaco",
+      roles: ["patient", "doctor", "caregiver", "admin"],
+    },
+    {
+      id: "neural",
+      icon: "bi-activity",
+      label: "Monit. Neural",
+      roles: ["patient", "doctor", "caregiver", "admin"],
+    },
+    {
+      id: "risco",
+      icon: "bi-shield-exclamation",
+      label: "Risco Vascular",
+      roles: ["patient", "doctor", "admin"],
+    },
+  ];
+
+  const systemItems = [
+    {
+      id: "historico",
+      icon: "bi-clock-history",
+      label: "Histórico",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "dispositivos",
+      icon: "bi-cpu",
+      label: "Dispositivos",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "paciente",
+      icon: "bi-person-lines-fill",
+      label: "Paciente",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "diario",
+      icon: "bi-journal-text",
+      label: "Diário Digital",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: "configuracoes",
+      icon: "bi-gear-fill",
+      label: "Configurações",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+  ];
+
+  const communicationItems = [
+    {
+      id: "suporte",
+      icon: "bi-chat-dots-fill",
+      label: "IA de Suporte",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+    {
+      id: isClinical ? "chatAdmin" : "chatPaciente",
+      icon: "bi-telephone",
+      label: isClinical
+        ? "Chat com pacientes"
+        : "Chat com equipe",
+      roles: [
+        "patient",
+        "doctor",
+        "caregiver",
+        "family",
+        "admin",
+      ],
+    },
+  ];
+
+  const handleNavigation = (page) => {
+    setPage(page);
+    if (onClose) onClose();
+  };
+
+  const roleAllowsItem = (item) => {
+    if (!item.roles) return true;
+    return item.roles.includes(authRole);
+  };
+
+  const renderItems = (items) =>
+    items.map((item) => (
+      <button
+        key={item.id}
+        type="button"
+        className={`nav-item ${
+          currentPage === item.id ? "active" : ""
+        }`}
+        onClick={() => handleNavigation(item.id)}
+      >
+        <i
+          className={`bi ${item.icon}`}
+          aria-hidden="true"
+        />
+        <span>{item.label}</span>
+      </button>
+    ));
 
   return (
     <>
       <div
-        className={`sidebar-overlay ${isOpen ? "open" : ""}`}
+        className={`sidebar-overlay ${
+          isOpen ? "open" : ""
+        }`}
         onClick={onClose}
       />
-      <nav className={`sidebar ${isOpen ? "open" : ""}`}>
+
+      <aside
+        className={`sidebar ${isOpen ? "open" : ""}`}
+        aria-label="Menu principal"
+      >
+        {/* LOGO */}
+
         <div className="sidebar-logo">
-          <div className="logo-icon">🧠</div>
-          <div className="logo-title">NeuroVest</div>
-          <div className="logo-sub">Sistema Biomédico v1.0</div>
+          <div className="logo-icon">
+            <i className="bi bi-brain" aria-hidden="true">
+            </i>
+          </div>
+
+          <div className="logo-title">
+            NeuroVest
+          </div>
+
+          <div className="logo-sub">
+            SISTEMA BIOMÉDICO V1.0
+          </div>
         </div>
 
-        {authRole === "admin" && (
-          <>
-            <div className="nav-section-label">Médico</div>
-            <div
-              className={`nav-item ${currentPage === "clientes" ? "active" : ""}`}
-              onClick={() => {
-                setPage("clientes");
-                onClose();
-              }}
-            >
-              <i className="bi bi-people-fill"></i>
-              Meus Clientes
-            </div>
-          </>
-        )}
+        {/* NAVEGAÇÃO */}
 
-        {!hideMonitoring && (
-          <>
-            <div className="nav-section-label">Monitoramento</div>
-            {navItems.slice(0, 4).map((item) => (
-              <div
-                key={item.page}
-                className={`nav-item ${currentPage === item.page ? "active" : ""}`}
-                onClick={() => {
-                  setPage(item.page);
-                  onClose();
-                }}
-              >
-                <i className={`bi ${item.icon}`}></i>
-                {item.label}
+        <nav className="sidebar-navigation">
+          {isViewerRole && (
+            <>
+              <div className="nav-section-label">
+                {isFamilyRole ? "Familiar" : "Acompanhamento"}
               </div>
-            ))}
 
-            <div className="nav-section-label">Sistema</div>
-            {navItems.slice(4, 7).map((item) => (
-              <div
-                key={item.page}
-                className={`nav-item ${currentPage === item.page ? "active" : ""}`}
-                onClick={() => {
-                  setPage(item.page);
-                  onClose();
-                }}
-              >
-                <i className={`bi ${item.icon}`}></i>
-                {item.label}
-              </div>
-            ))}
+              {renderItems([
+                {
+                  id: "clientes",
+                  icon: "bi-people-fill",
+                  label: isFamilyRole
+                    ? "Pacientes autorizados"
+                    : "Meus Pacientes",
+                },
+              ])}
+            </>
+          )}
 
-            <div className="nav-section-label">Apoio</div>
-            {navItems.slice(7).map((item) => (
-              <div
-                key={item.page}
-                className={`nav-item ${item.page === "suporte" ? "support-nav-item" : ""} ${currentPage === item.page ? "active" : ""}`}
-                onClick={() => {
-                  setPage(item.page);
-                  onClose();
-                }}
-              >
-                <i className={`bi ${item.icon}`}></i>
-                {item.label}
-              </div>
-            ))}
-          </>
-        )}
+          <div className="nav-section-label">
+            Monitoramento
+          </div>
+
+          {renderItems(
+            monitoringItems.filter(roleAllowsItem)
+          )}
+
+          <div className="nav-section-label">
+            Sistema
+          </div>
+
+          {renderItems(systemItems.filter(roleAllowsItem))}
+
+          <div className="nav-section-label">
+            Comunicação e suporte
+          </div>
+
+          <div className="support-nav-item">
+            {renderItems(
+              communicationItems.filter(roleAllowsItem)
+            )}
+          </div>
+        </nav>
+
+        {/* RODAPÉ */}
 
         <div className="sidebar-footer">
-          <div className="theme-section">
-            <div className="theme-label" style={{ color: "#ffffff" }}>
-              Tema
-            </div>
-            <div className="theme-toggle" role="group" aria-label="Alternar tema">
-              <button
-                type="button"
-                className={`theme-btn ${themeMode === "auto" ? "active" : ""}`}
-                onClick={() => onChangeTheme("auto")}
-              >
-                <i className="bi bi-circle-half me-1"></i>
-                Auto
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${themeMode === "light" ? "active" : ""}`}
-                onClick={() => onChangeTheme("light")}
-              >
-                <i className="bi bi-sun-fill me-1"></i>
-                Claro
-              </button>
-              <button
-                type="button"
-                className={`theme-btn ${themeMode === "dark" ? "active" : ""}`}
-                onClick={() => onChangeTheme("dark")}
-              >
-                <i className="bi bi-moon-stars-fill me-1"></i>
-                Escuro
-              </button>
-            </div>
-            <div className="theme-hint" style={{ color: "#ffffff" }}>
-              Aplicado: {resolvedTheme === "dark" ? "Escuro" : "Claro"}
-            </div>
-          </div>
-
-          <div
-            style={{
-              fontSize: 12,
-              color: "#ffffff",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <span className="status-dot"></span>
-            Dispositivos conectados
-          </div>
           <div
             style={{
               fontSize: 11,
-              color: "#ffffff",
+              color: "var(--text-muted)",
+              marginTop: 12,
               fontFamily: "var(--font-mono)",
-              marginTop: 4,
             }}
           >
-            API: <span style={{ color: "var(--accent-orange)" }}>SIMULAÇÃO</span>
+            <span className="status-dot" />
+            Dispositivos conectados
+          </div>
+
+          <div
+            style={{
+              fontSize: 10,
+              color: "var(--text-muted)",
+              marginTop: 8,
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            API: <span style={{ color: "var(--accent-purple)" }}>
+              SIMULAÇÃO
+            </span>
           </div>
         </div>
-      </nav>
+      </aside>
     </>
   );
-}
+};
+
+export default Sidebar;
